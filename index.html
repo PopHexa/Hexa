@@ -283,8 +283,15 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 <!-- AI key -->
 <div class="sheet" id="sAI"><div class="panel glass">
   <div class="grab"></div>
-  <div class="ph"><h3>Turn on AI overviews</h3></div>
-  <p class="hint" style="margin:0 4px 14px">Orbit uses Google’s Gemini for AI answers, with live web sources. It’s free, you just need your own key:</p>
+  <div class="ph"><h3>AI overviews</h3></div>
+  <div class="card glass" style="padding:16px 16px 14px;margin-bottom:18px">
+    <b style="font-size:16px">On-device AI</b> <span class="hint" style="margin:0">· free, no account</span>
+    <p class="hint" style="margin:6px 0 12px">Downloads a small AI (about 700 MB, use Wi-Fi) that runs right on your iPhone. Answers any question, even offline. First answer after opening Orbit takes a few seconds to wake it up.</p>
+    <div id="laiBar" style="height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:8px" hidden><div id="laiFill" style="height:100%;width:0;background:linear-gradient(90deg,#7aa7ff,#c77dff);transition:width .3s"></div></div>
+    <p class="hint" id="laiMsg" style="margin:0 0 10px" hidden></p>
+    <button class="btn glass tap" id="laiBtn" type="button">Download on-device AI</button>
+  </div>
+  <p class="hint" style="margin:0 4px 6px"><b>Or</b> use Google’s Gemini (needs an 18+ Google account). Orbit uses Google’s Gemini for AI answers, with live web sources. It’s free, you just need your own key:</p>
   <ol class="hint" style="margin:0 4px 14px;padding-left:18px;line-height:1.7">
     <li>Open <b>aistudio.google.com/apikey</b> and sign in with Google</li>
     <li>Tap <b>Create API key</b> and copy it</li>
@@ -578,7 +585,7 @@ $('wpFile').addEventListener('change',e=>{
 
 /* ---------- Orbit Search ---------- */
 const getKey=()=>store.get('aikey','');
-$('mAI').onclick=()=>{sheet('sMenu',false);$('aiKey').value=getKey();sheet('sAI')};
+$('mAI').onclick=()=>{sheet('sMenu',false);$('aiKey').value=getKey();laiUI();sheet('sAI')};
 $('aiForm').addEventListener('submit',e=>{e.preventDefault();store.set('aikey',$('aiKey').value.trim());sheet('sAI',false);toast(getKey()?'AI overviews on':'AI overviews off');if(viewURL&&viewURL.startsWith('orbit:'))runSearch(decodeURIComponent(viewURL.slice(6)),true)});
 const fav=u=>`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host(u))}&sz=64`;
 function md(t){ // tiny markdown -> safe html
@@ -639,11 +646,11 @@ function timeAns(q){
  return null}
 function sentences(t){return (t.match(/[^.!?]+(?:[.!?](?!\d)|$)+/g)||[t]).map(x=>x.trim()).filter(x=>x.length>2)}
 async function quickAnswer(qs,W,D){
- const c=calc(qs); if(c)return {html:big(fmt(c.v),esc(c.e)+' =')};
- const t=timeAns(qs); if(t)return t;
- try{const w=await weather(qs); if(w)return w}catch{}
- try{const df=await define(qs); if(df)return df}catch{}
- if(D&&D.Answer&&typeof D.Answer==='string')return {html:big(esc(D.Answer)),from:D.AbstractURL?[{t:host(D.AbstractURL),u:D.AbstractURL}]:[]};
+ const c=calc(qs); if(c)return {special:1,html:big(fmt(c.v),esc(c.e)+' =')};
+ const t=timeAns(qs); if(t)return {...t,special:1};
+ try{const w=await weather(qs); if(w)return {...w,special:1}}catch{}
+ try{const df=await define(qs); if(df)return {...df,special:1}}catch{}
+ if(D&&D.Answer&&typeof D.Answer==='string')return {special:1,html:big(esc(D.Answer)),from:D.AbstractURL?[{t:host(D.AbstractURL),u:D.AbstractURL}]:[]};
  // Wikipedia-based overview: lead sentence + key facts as bullets + related
  const picks=W.slice(0,2); const sums=(await Promise.all(picks.map(p=>wikiSummary(p.t)))).filter(x=>x&&x.extract&&x.type!=='disambiguation');
  const main=sums[0]; let html='',from=[];
@@ -659,7 +666,40 @@ async function quickAnswer(qs,W,D){
  if(D&&D.AbstractText&&(!main||!/wikipedia/i.test(D.AbstractSource||''))){html+=`<p>${esc(D.AbstractText)}</p>`;if(D.AbstractURL)from.push({t:D.AbstractSource||host(D.AbstractURL),u:D.AbstractURL})}
  if(D&&D.Definition){html+=`<p><b>Definition:</b> ${esc(D.Definition)}</p>`}
  if(!html)html='<p>No quick answer for this one. Check the websites below.</p>';
- return {html,from}}
+ const ctx=[main?main.extract:'',D&&D.AbstractText||''].filter(Boolean).join('\n').slice(0,1500);
+ return {html,from,ctx,found:!!main||!!(D&&D.AbstractText)}}
+
+/* ---------- on-device AI (WebLLM) ---------- */
+const LAI_MODELS=['Llama-3.2-1B-Instruct-q4f16_1-MLC','Llama-3.2-1B-Instruct-q4f32_1-MLC'];
+let lai=null,laiLoading=null;
+const laiOn=()=>store.get('lai',false);
+async function laiModel(){try{const a=await navigator.gpu.requestAdapter();return a&&a.features.has('shader-f16')?LAI_MODELS[0]:LAI_MODELS[1]}catch{return LAI_MODELS[1]}}
+function loadLAI(onProg){
+ if(lai)return Promise.resolve(lai);
+ if(laiLoading)return laiLoading;
+ laiLoading=(async()=>{
+  if(!navigator.gpu)throw new Error('Your iPhone needs iOS 26 or newer for on-device AI');
+  let webllm;try{webllm=await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm')}catch{webllm=await import('https://esm.run/@mlc-ai/web-llm@0.2.89')}
+  const model=await laiModel();
+  lai=await webllm.CreateMLCEngine(model,{initProgressCallback:p=>onProg&&onProg(p)});
+  return lai})();
+ laiLoading.catch(()=>{laiLoading=null});
+ return laiLoading}
+function laiUI(){const on=laiOn();$('laiBtn').textContent=on?'On-device AI is on ✓ (tap to turn off)':'Download on-device AI'}
+$('laiBtn').addEventListener('click',async()=>{
+ if(laiOn()){store.set('lai',false);laiUI();toast('On-device AI off');return}
+ const bar=$('laiBar'),fill=$('laiFill'),msg=$('laiMsg');bar.hidden=false;msg.hidden=false;msg.textContent='Starting…';$('laiBtn').disabled=true;
+ try{await loadLAI(p=>{fill.style.width=Math.round((p.progress||0)*100)+'%';msg.textContent=(p.text||'').replace(/\[.*?\]\s*/,'').slice(0,90)});
+  store.set('lai',true);fill.style.width='100%';msg.textContent='Ready! Ask Orbit anything.';toast('On-device AI ready')}
+ catch(e){msg.textContent='Couldn’t start: '+(e.message||e)}
+ $('laiBtn').disabled=false;laiUI()});
+async function laiAnswer(q,ctx,onText,onProg){
+ const eng=await loadLAI(onProg);
+ const sys='You are Orbit, the AI overview in a search engine. Answer the user\'s search like Google\'s AI Overview: first a direct, correct 1-2 sentence answer, then 2-4 short bullet points ("- ") with the key reasons or facts. Use **bold** for key words. Be accurate, simple and friendly. If unsure, say so. No headings, no links.';
+ const user=(ctx?`Background info (may help):\n${ctx}\n\n`:'')+`Search: ${q}`;
+ const chunks=await eng.chat.completions.create({messages:[{role:'system',content:sys},{role:'user',content:user}],stream:true,temperature:.4,max_tokens:320});
+ let out='';for await(const c of chunks){out+=c.choices[0]?.delta?.content||'';onText(out)}
+ return out}
 
 let searchSeq=0;
 async function runSearch(qs,force){
@@ -669,7 +709,7 @@ async function runSearch(qs,force){
  $('view').classList.add('on');
  const key=getKey();
  R.innerHTML=`<h1>${esc(qs)}</h1>
-  <div class="ov glass"><div class="ovh"><div class="sp" id="ovSp"></div>${key?'AI Overview':'Quick answer'}</div><div class="ovt" id="ovT"><div class="sk" style="width:95%"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div><div class="srcs" id="ovS"></div></div>
+  <div class="ov glass"><div class="ovh"><div class="sp" id="ovSp"></div>${key||laiOn()?'AI Overview':'Quick answer'}</div><div class="ovt" id="ovT"><div class="sk" style="width:95%"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div><div class="srcs" id="ovS"></div></div>
   <div class="lbl">Websites</div><div id="resList"><div class="res glass"><div class="sk" style="width:60%"></div><div class="sk"></div></div><div class="res glass"><div class="sk" style="width:50%"></div><div class="sk"></div></div></div>`;
  $('ovOn')?.addEventListener('click',()=>{$('aiKey').value='';sheet('sAI')});
  const [W,D]=await Promise.all([wiki(cleanQ(qs)),ddg(qs)]);
@@ -692,6 +732,13 @@ async function runSearch(qs,force){
  const srcChips=list=>list.slice(0,6).map(x=>`<button class="src glass" data-u="${esc(x.u)}" data-t="${esc(x.t)}"><img src="${esc(fav(x.u))}" alt="" onerror="this.style.display='none'"><span>${esc(x.t)}</span></button>`).join('');
  const fallback=async()=>{
   const qa=await quickAnswer(qs,W,D); if(my!==searchSeq)return;
+  if(!qa.special&&laiOn()){
+   const head=$('sres').querySelector('.ovh'); head.lastChild.textContent='AI Overview';
+   T.innerHTML='<p class="ovk" id="laiWait">Waking up on-device AI…</p>';
+   try{await laiAnswer(qs,qa.ctx,txt=>{if(my===searchSeq)T.innerHTML=md(txt)},p=>{const w=$('laiWait');if(w)w.textContent='Waking up on-device AI… '+Math.round((p.progress||0)*100)+'%'});
+    if(my!==searchSeq)return; Src.innerHTML=srcChips(qa.from||[]); Sp.classList.add('done'); return}
+   catch(e){if(my!==searchSeq)return}
+  }
   T.innerHTML=qa.html; Src.innerHTML=srcChips(qa.from||[]); Sp.classList.add('done')};
  if(!key){await fallback();return}
  try{const g=await gemini(qs,key); if(my!==searchSeq)return;
