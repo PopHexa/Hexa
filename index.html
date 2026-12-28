@@ -124,6 +124,9 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 #vHost svg{width:14px;height:14px;flex:none;opacity:.7}
 #vLoad{position:absolute;left:0;top:calc(env(safe-area-inset-top) + 56px);height:2px;width:0;background:var(--accent);transition:width 2s var(--soft),opacity .3s;border-radius:2px}
 #vHostT{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vHost.editing>svg,#vHost.editing>#vHostT{display:none}#vHost.editing{justify-content:flex-start;padding:0 6px 0 16px}#vForm{flex:1;display:flex}
+#vIn{flex:1;width:100%;border:0;outline:0;background:none;color:#fff;font:inherit;font-size:16px;font-weight:600;padding:0}#vIn::-webkit-search-cancel-button{-webkit-appearance:none}
+body.topEdit #bar,body.topEdit #sugg{opacity:0;pointer-events:none}
 .rq{display:flex;align-items:center;gap:10px;width:100%;height:50px;border-radius:999px;padding:0 18px;margin:4px 0 16px;font-size:18px;font-weight:600;color:#fff;text-align:left}.rq svg{width:19px;height:19px;flex:none;opacity:.7}.rq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sugg .qh{display:flex;align-items:center}#sugg .qx{width:34px;height:34px;color:var(--sub);font-size:15px;flex:none}
 .qhh{display:flex;justify-content:space-between;padding:8px 14px 4px;font-size:13px;font-weight:700;color:var(--sub)}.qhh button{color:#6cb4ff;font-size:13px;font-weight:700}
@@ -682,7 +685,15 @@ function suggest(){
  if(!v&&qhRows.length)rows.unshift(`<div class="qhh"><span>Recent searches</span><button data-qclear="1">Clear</button></div>`);
  $('sugg').innerHTML=rows.join(''); $('sugg').classList.toggle('on',rows.length>0);
 }
-$('vHost').style.cursor='pointer';$('vHost').addEventListener('click',()=>{if(!$('view').classList.contains('on'))return;const cur=typeof viewURL==='string'&&viewURL.startsWith('orbit:')?decodeURIComponent(viewURL.slice(6)):(viewURL||'');openSearch();q.value=cur;suggest();setTimeout(()=>q.select(),30)});
+$('vHost').style.cursor='pointer';
+// Safari-style: tap the top bar and type right there (no bottom search bar)
+$('vHost').addEventListener('click',e=>{if(!$('view').classList.contains('on')||$('vIn'))return;const cur=typeof viewURL==='string'&&viewURL.startsWith('orbit:')?decodeURIComponent(viewURL.slice(6)):(viewURL||'');
+ const H=$('vHost');H.classList.add('editing');const f=document.createElement('form');f.id='vForm';f.setAttribute('autocomplete','off');
+ f.innerHTML='<input id="vIn" type="search" inputmode="search" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search or enter website">';H.appendChild(f);
+ const I=$('vIn');I.value=cur;document.body.classList.add('topEdit');I.focus();I.select();
+ const done=()=>{f.remove();H.classList.remove('editing');document.body.classList.remove('topEdit')};
+ I.addEventListener('blur',()=>setTimeout(done,120));
+ f.addEventListener('submit',ev=>{ev.preventDefault();const v=I.value.trim();I.blur();done();if(!v)return;if(!/^\s*(https?:\/\/|[\w-]+\.[a-z]{2,}(\/|$))/i.test(v))addQH(v);open(toUrl(v))})});
 $('sugg').addEventListener('pointerdown',e=>{if(e.target.closest('[data-qx],[data-qclear]'))e.preventDefault()});
 $('sugg').addEventListener('click',e=>{const x=e.target.closest('[data-qx]');if(x){QH=QH.filter(y=>y!==x.dataset.qx);store.set('qhist',QH);suggest();q.focus();return}
  if(e.target.closest('[data-qclear]')){QH=[];store.set('qhist',QH);suggest();q.focus();return}
