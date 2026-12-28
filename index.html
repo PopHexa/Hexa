@@ -195,6 +195,23 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .tw .nm span{color:var(--sub);font-size:14px;overflow:hidden;text-overflow:ellipsis}
 .tw .tx{display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;line-height:1.42;margin:3px 0 8px;white-space:pre-line;word-wrap:break-word;user-select:text;-webkit-user-select:text}
 .tw .im{width:100%;max-height:420px;object-fit:cover;border-radius:18px;border:.5px solid rgba(255,255,255,.15);margin-bottom:8px;display:block;background:#111}
+.tw{padding:12px 16px 4px;gap:10px;border-top:.5px solid rgba(255,255,255,.16)}
+.tw .av{width:40px;height:40px}
+.tw .nm{font-size:15px;gap:4px;align-items:center}.tw .nm b{font-weight:800;flex:0 1 auto}.tw .nm span{color:#71767b;font-size:15px;flex:1 1 0;min-width:0}
+.vck{width:17px;height:17px;flex:none;fill:#1d9bf0;stroke:none}
+.tw .tx{font-size:15px;line-height:1.35;margin:1px 0 10px;-webkit-line-clamp:unset;display:block}
+.smore{color:#1d9bf0}
+.mg{display:grid;gap:2px;border-radius:16px;overflow:hidden;border:.5px solid rgba(255,255,255,.18);margin-bottom:10px;position:relative}
+.mg img{width:100%;height:100%;object-fit:cover;display:block;background:#16181c}
+.mg.n1 img{max-height:520px;aspect-ratio:auto}.mg.n2{grid-template-columns:1fr 1fr;aspect-ratio:16/9}.mg.n3{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;aspect-ratio:16/9}.mg.n3 img:first-child{grid-row:span 2}.mg.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;aspect-ratio:16/9}
+.gif{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.7);font:800 12px system-ui;font-style:normal;padding:2px 6px;border-radius:4px}
+.mv{position:relative;border-radius:16px;overflow:hidden;border:.5px solid rgba(255,255,255,.18);margin-bottom:10px;background:#000;max-height:560px}
+.mv video{width:100%;height:100%;object-fit:cover;display:block}.mute{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.65);font-size:14px}
+.lc{display:block;border-radius:16px;overflow:hidden;border:.5px solid rgba(255,255,255,.2);margin-bottom:10px;color:#fff;text-decoration:none}
+.lc img{width:100%;aspect-ratio:1.91;object-fit:cover;display:block}.lc div{padding:8px 12px}.lc small{display:block;color:#71767b;font-size:13px}.lc b{font-weight:500;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qt{border:.5px solid rgba(255,255,255,.25);border-radius:16px;padding:10px 12px;margin-bottom:10px}.qn{display:flex;gap:5px;align-items:center;font-size:14px;white-space:nowrap;overflow:hidden}.qn img{width:20px;height:20px;border-radius:50%}.qn span{color:#71767b;overflow:hidden;text-overflow:ellipsis}.qx{font-size:14.5px;line-height:1.35;margin-top:3px;white-space:pre-line}.qi{width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-top:8px}
+.tw .ft.x{color:#71767b;margin-bottom:6px}.tw .ft.x svg{width:18px;height:18px}
+.xtabs{display:flex;border-bottom:.5px solid rgba(255,255,255,.16);margin:0 0 0}.xtabs button{flex:1;padding:14px 0 0;font-size:15px;font-weight:600;color:#71767b;display:flex;flex-direction:column;align-items:center;gap:12px}.xtabs button::after{content:"";height:4px;width:56px;border-radius:4px;background:transparent}.xtabs button.on{color:#fff;font-weight:800}.xtabs button.on::after{background:#1d9bf0}
 .tw .ft.x{justify-content:space-between;gap:0;padding-right:10px}.tw .ft.x button{min-width:44px;font-size:13px}.tw .ft.x i{font-style:normal;min-width:1ch}
 .tw .nm .tag{flex:none}.tw .nm span{margin-left:2px}
 .tw .ft{display:flex;gap:26px;color:var(--sub);font-size:13px;align-items:center}
@@ -311,6 +328,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 <section id="news"><div class="pull" id="nPull">
   <div class="nh"><h1 aria-label="Orbit News" id="nLogo" class="tap" style="cursor:pointer">N</h1><div style="display:flex;gap:8px"><button class="c glass tap" id="nFol" aria-label="Following" style="position:relative"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14.5c2.4 0 4.2 1.5 4.6 4.3"/></svg><i class="fdot"></i></button><button class="c glass tap" id="nInt" aria-label="Interests"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button><button class="c glass tap" id="nBmk" aria-label="Bookmarks"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4.5L6 21z"/></svg></button></div></div>
   <form id="nSearch" style="padding:0 16px 10px"><div class="glass" style="border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 16px;height:48px"><svg viewBox="0 0 24 24" style="width:19px;height:19px;opacity:.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="nQ" type="search" enterkeyhint="search" placeholder="Search anything or @account" autocapitalize="off" autocorrect="off" style="flex:1;background:none;border:0;outline:0;font-size:16px;color:#fff"></div></form>
+  <div class="xtabs" id="nTabs"><button data-xt="for you" class="on">For you</button><button data-xt="following">Following</button></div>
   <div class="vbar glass" id="nView"><b id="nViewT"></b><button id="nViewX">✕ Back to For You</button></div>
   <div class="chips" id="nChips" hidden></div>
   <button id="newPill"></button>
@@ -876,8 +894,17 @@ const bing=(q,topic,o)=>rss(`https://www.bing.com/news/search?q=${encodeURICompo
 const ADULT=/(🔞|🍆|💦|\bnsfw\b|\b18\s?\+|\bporn|\bnude|\bnudes\b|\bnaked\b|\bsex(y|ual)?\b|\bhorny\b|\blewd\b|\bhentai\b|\bonlyfans\b|\bfansly\b|\bkink|\bfetish|\bcum\b|\bcock\b|\bdick\b|\bpussy\b|\bboobs?\b|\btits\b|\bthirst|\barmpits?\b|\bfeet pics\b|\bvirgin\b|\bmilf\b|\bbdsm\b|\bfuta|\byiff|\bmusk\b|\bcommissions? open\b.*\b(adult|spicy)\b|\bspicy art\b|\bcovered in\b|\bthicc|\bbooty\b|\bbikini|\blingerie|\bbussy\b|\bsimp\b|\bdtf\b|\bcomms? open\b|\bcommissions? open\b|\bmature content\b|\bminors? dni\b|\bafter dark\b)/i;
 const badLabels=o=>(o?.labels||[]).some(l=>l&&l.val)||(o?.record?.labels?.values||[]).length>0;
 function unsafePost(p){const a=p.author||{};return badLabels(p)||badLabels(a)||ADULT.test(p.record?.text||'')||ADULT.test((a.displayName||'')+' '+(a.description||'')+' '+(a.handle||''))||(p.embed&&badLabels(p.embed.record))}
-const bskyItem=(p,topic,o={})=>{const r=p.record||{};const img=p.embed?.images?.[0]?.thumb||p.embed?.media?.images?.[0]?.thumb||p.embed?.external?.thumb||null;
- return {bad:unsafePost(p),en:!(r.langs&&r.langs.length)||r.langs.some(l=>/^en/.test(l)),id:'b'+p.cid,topic,ts:Date.parse(r.createdAt||p.indexedAt),name:o.name||p.author.displayName||p.author.handle,handle:'@'+p.author.handle.replace('.bsky.social',''),avImg:p.author.avatar,text:r.text||'',img,tag:['Post','new'],
+function bMedia(e){if(!e)return {};const t=e.$type||'';
+ if(t.includes('recordWithMedia')){const m=bMedia(e.media);return {...m,quote:bQuote(e.record?.record)}}
+ if(t.includes('images'))return {imgs:(e.images||[]).slice(0,4).map(i=>({s:i.thumb,a:i.aspectRatio?i.aspectRatio.width/i.aspectRatio.height:0}))};
+ if(t.includes('video'))return {vid:{src:e.playlist,poster:e.thumbnail,a:e.aspectRatio?e.aspectRatio.width/e.aspectRatio.height:16/9}};
+ if(t.includes('external')&&e.external){let h='';try{h=new URL(e.external.uri).hostname.replace(/^www\./,'')}catch{}
+  if(/media\.tenor\.com|giphy/.test(e.external.uri))return {imgs:[{s:e.external.uri,a:0}],gif:1};
+  return {link:{u:e.external.uri,t:e.external.title,h,th:e.external.thumb}}}
+ if(t.includes('record'))return {quote:bQuote(e.record)};return {}}
+function bQuote(q){if(!q||!q.author||!q.value)return null;if(unsafePost({author:q.author,record:q.value,labels:q.labels}))return null;return {n:q.author.displayName||q.author.handle,h:'@'+q.author.handle.replace('.bsky.social',''),av:q.author.avatar,t:q.value.text||'',ts:Date.parse(q.value.createdAt||q.indexedAt),img:q.embeds?.[0]?.images?.[0]?.thumb||q.embeds?.[0]?.media?.images?.[0]?.thumb||q.embeds?.[0]?.thumbnail||null}}
+const bskyItem=(p,topic,o={})=>{const r=p.record||{};const med=bMedia(p.embed);const img=null;
+ return {bad:unsafePost(p),en:!(r.langs&&r.langs.length)||r.langs.some(l=>/^en/.test(l)),id:'b'+p.cid,topic,ts:Date.parse(r.createdAt||p.indexedAt),name:o.name||p.author.displayName||p.author.handle,handle:'@'+p.author.handle.replace('.bsky.social',''),avImg:p.author.avatar,text:r.text||'',img,med,v:p.author.verification?.verifiedStatus==='valid',tag:null,
   stats:`${p.likeCount||0} likes · ${p.replyCount||0} replies`,uri:p.uri,bh:p.author.handle,n:{likes:p.likeCount||0,reposts:p.repostCount||0,quotes:p.quoteCount||0,replies:p.replyCount||0},u:`https://bsky.app/profile/${p.author.handle}/post/${p.uri.split('/').pop()}`}};
 async function wikiCard(q){try{const r=await wiki(q);const w=r&&r[0];if(!w)return[];const sm=await wikiSummary(w.t);if(!sm||!sm.extract)return[];return [{id:'wk'+sm.title,topic:q,ts:Date.now()-36e5,name:sm.title,handle:'Wikipedia',av:'https://en.wikipedia.org',text:sm.extract.split('. ').slice(0,2).join('. ')+'.',img:sm.thumbnail?.source||null,tag:['About','off'],u:sm.content_urls?.mobile?.page}]}catch{return[]}}
 async function bskyHot(topic){try{const d=await jget('https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed='+encodeURIComponent('at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot')+'&limit=30',7000);return (d.feed||[]).filter(f=>!f.reason&&!(f.post.labels||[]).length).map(f=>({...bskyItem(f.post,topic),tag:['Trending','new']}))}catch{return[]}}
@@ -885,11 +912,11 @@ const ACTC=store.get('actc',{});
 async function bskyActors(q){const ck=ACTC[q];if(ck&&Date.now()-ck.at<864e5)return ck.list;try{const d=await jget(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=12`,5000);
  const list=(d.actors||[]).filter(a=>!badLabels(a)&&!ADULT.test((a.displayName||'')+' '+(a.description||'')+' '+a.handle)&&a.avatar&&(a.displayName||'').length).slice(0,6).map(a=>({h:a.handle.replace('.bsky.social','').replace(/[^A-Za-z0-9_]/g,'_').slice(0,30),n:a.displayName,q:a.displayName,bsky:a.handle,avImg:a.avatar,d:(a.description||'').split('\n')[0].slice(0,80)}));ACTC[q]={at:Date.now(),list};store.set('actc',ACTC);return list}catch{return[]}}
 async function topicFeed(q,topic){const acc=(await bskyActors(q)).slice(0,4);
- const feeds=await Promise.all(acc.map(a=>bskyAuthor(a.bsky,topic,a.n).then(r=>r.filter(x=>!x.bad&&x.en).slice(0,8)).catch(()=>[])));
- const w=q.toLowerCase().split(/\s+/);const pop=(await bskySearch(q,topic)).filter(x=>(x.n?.likes||0)>=50);
+ const feeds=await Promise.all(acc.map(a=>bskyAuthor(a.bsky,topic,a.n).then(r=>r.filter(x=>!x.bad&&x.en).slice(0,10)).catch(()=>[])));
+ const pop=(await bskySearch(q,topic,'top',2)).filter(x=>(x.n?.likes||0)>=20);
  return [...feeds.flat(),...pop]}
 const acctsHTML=list=>`<div class="who2 glass"><h4>Accounts</h4><div class="arow">${list.map(a=>`<div class="ac"><div class="av"><img src="${esc(a.avImg)}" alt=""></div><b>${esc(a.n)}</b><small>@${esc(a.bsky.replace('.bsky.social',''))}</small><button class="fbtn ${isFol(a.h)?'on':''}" data-fw='${esc(JSON.stringify({h:a.h,n:a.n,q:a.n,bsky:a.bsky,avImg:a.avImg}))}'>${isFol(a.h)?'Following':'Follow'}</button></div>`).join('')}</div></div>`;
-async function bskySearch(q,topic,sort='top'){try{const d=await jget(`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&sort=${sort}&limit=25&lang=en&since=${new Date(Date.now()-14*864e5).toISOString()}`,5000);const w=q.toLowerCase().replace(/"/g,'').split(/\s+/);return (d.posts||[]).filter(p=>(p.likeCount||0)>=(sort==='top'?10:3)&&w.every(x=>new RegExp('(^|[^a-z0-9])'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])').test((p.record?.text||'').toLowerCase()))).map(p=>bskyItem(p,topic)).filter(x=>!x.bad)}catch{return[]}}
+async function bskySearch(q,topic,sort='top',days=14){try{const d=await jget(`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&sort=${sort}&limit=25&lang=en&since=${new Date(Date.now()-days*864e5).toISOString()}`,5000);const w=q.toLowerCase().replace(/"/g,'').split(/\s+/);return (d.posts||[]).filter(p=>(p.likeCount||0)>=(sort==='top'?10:3)&&w.every(x=>new RegExp('(^|[^a-z0-9])'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])').test((p.record?.text||'').toLowerCase()))).map(p=>bskyItem(p,topic)).filter(x=>!x.bad)}catch{return[]}}
 async function bskyAuthor(h,topic,name){try{const d=await jget(`https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${encodeURIComponent(h.includes('.')?h:h.toLowerCase()+'.bsky.social')}&limit=12&filter=posts_no_replies`,5000);
  return (d.feed||[]).filter(f=>!f.reason).map(f=>bskyItem(f.post,topic,{name})).filter(x=>Date.now()-x.ts<30*864e5)}catch{return[]}}
 /* followed accounts */
@@ -923,15 +950,25 @@ function renderChips(){$('nChips').innerHTML=['for you',...topics()].map(t=>`<bu
 const cnt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.0','')+'M':v>=1e3?(v/1e3).toFixed(1).replace('.0','')+'K':v>0?String(v):'';
 const ftHTML=it=>{const liked=LIKES.includes(it.id),n=it.n||{};const lk=(n.likes??n.upvotes??0)+(liked?1:0);
  return `<div class="ft x"><button data-open-post="${esc(it.id)}" aria-label="Replies"><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3.5 5.8L4 19l1.1-3.3A6.8 6.8 0 0 1 4 12z"/></svg><i>${cnt(n.replies||0)}</i></button>
+ <button class="rt" aria-label="Reposts"><svg viewBox="0 0 24 24"><path d="M7 7h10l-2.5-2.5M17 17H7l2.5 2.5"/><path d="M4 13V9a2 2 0 0 1 2-2M20 11v4a2 2 0 0 1-2 2"/></svg><i>${cnt(n.reposts||0)}</i></button>
  <button class="lk ${liked?'on':''}" data-like="${esc(it.id)}" data-base="${lk-(liked?1:0)}" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.3-8.6C1.2 8.6 2.8 5 6.3 5c2 0 3.2 1.1 3.7 2 .5-.9 1.7-2 3.7-2 3.5 0 5.1 3.6 3.6 6.4C19 15.6 12 20 12 20z"/></svg><i>${cnt(lk)}</i></button>
  <button class="bm ${isBm(it.id)?'on':''}" data-bm="${esc(it.id)}" aria-label="Bookmark"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4.5L6 21z"/></svg></button>
  <button data-open="${esc(it.id)}" aria-label="Open"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg></button></div>`};
+const vIco='<svg class="vck" viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="M8.5 12.3l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="2"/></svg>';
+function mediaHTML(it){const m=it.med||{};let h='';
+ if(m.vid)h+=`<div class="mv" style="aspect-ratio:${Math.max(.75,Math.min(1.9,m.vid.a||1.78))}"><video playsinline muted loop preload="none" poster="${esc(m.vid.poster||'')}" data-src="${esc(m.vid.src||'')}"></video><button class="mute" data-mute="1">🔇</button></div>`;
+ else if(m.imgs&&m.imgs.length){const n=m.imgs.length;h+=`<div class="mg n${n}">${m.imgs.map(i=>`<img src="${esc(i.s)}" alt="" loading="lazy" onerror="this.remove()" ${n===1&&i.a?`style="aspect-ratio:${Math.max(.75,Math.min(2,i.a))}"`:''}>`).join('')}${m.gif?'<i class="gif">GIF</i>':''}</div>`}
+ else if(it.img)h+=`<img class="im" src="${esc(it.img)}" alt="" loading="lazy" onerror="this.remove()">`;
+ if(m.link)h+=`<a class="lc" data-link="${esc(m.link.u)}">${m.link.th?`<img src="${esc(m.link.th)}" alt="" loading="lazy" onerror="this.remove()">`:''}<div><small>From ${esc(m.link.h)}</small><b>${esc(m.link.t||m.link.h)}</b></div></a>`;
+ if(m.quote){const q=m.quote;h+=`<div class="qt"><div class="qn">${q.av?`<img src="${esc(q.av)}" alt="">`:''}<b>${esc(q.n)}</b><span>${esc(q.h)} · ${ago(q.ts)}</span></div><div class="qx">${esc(q.t.slice(0,280))}</div>${q.img?`<img class="qi" src="${esc(q.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`}
+ return h}
+const showText=t=>t.length>300?esc(t.slice(0,280).replace(/\s+\S*$/,''))+'… <span class="smore">Show more</span>':esc(t);
 const twHTML=it=>{if(it.who)return whoHTML(it.who);if(it.accts)return acctsHTML(it.accts);
  if(it.tweet)return `<div class="tw emb" data-id="${esc(it.id)}"><div class="bd"><div class="nm"><b>${esc(it.name)}</b><i class="tag new">Tweet</i><span>· ${ago(it.ts)}</span></div><div class="tweet" data-tweet="${esc(it.tweet)}"><div class="tx">${esc(it.text)}</div></div>${ftHTML(it)}</div></div>`;
  return `<div class="tw" data-id="${esc(it.id)}">
  <div class="av glass"${it.avImg?' style="padding:0"':''}><img src="${esc(it.avImg||fav(it.av))}" ${it.avImg?'style="width:100%;height:100%;border-radius:50%;object-fit:cover"':''} alt="" onerror="this.replaceWith(document.createTextNode('${esc((it.name||'?')[0])}'))"></div>
- <div class="bd"><div class="nm"><b>${esc(it.name)}</b>${it.tag?`<i class="tag ${it.tag[1]}">${esc(it.tag[0])}</i>`:''}<span>${esc(it.handle)} · ${ago(it.ts)}</span></div>
- <div class="tx">${esc(it.text)}</div>${it.img?`<img class="im" src="${esc(it.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+ <div class="bd"><div class="nm"><b>${esc(it.name)}</b>${it.v?vIco:''}${it.tag&&/Leak|Official|Coming|Out now/.test(it.tag[0])?`<i class="tag ${it.tag[1]}">${esc(it.tag[0])}</i>`:''}<span>${esc(it.handle)} · ${ago(it.ts)}</span></div>
+ <div class="tx">${showText(it.text)}</div>${mediaHTML(it)}
  ${ftHTML(it)}</div></div>`};
 let shown=[],nSeq=0;
 async function loadNews(force,quiet){
@@ -945,7 +982,9 @@ async function loadNews(force,quiet){
   const res=ts.map(t=>got[t]||(cache[t]?cache[t].items:[]));
   const likedTopics={};LIKES.forEach(id=>{const it=Object.values(cache).flatMap(c=>c.items).find(x=>x.id===id);if(it)likedTopics[it.topic]=(likedTopics[it.topic]||0)+1});
   BMK.forEach(b=>{likedTopics[b.topic]=(likedTopics[b.topic]||0)+1.5});
-  const now=Date.now();list=res.flat().filter(okItem).map(it=>({it,sc:(INT[it.topic]||(it.topic.startsWith('@')?5:1))+(likedTopics[it.topic]||0)*2-(NI.t[it.topic]||0)-(NI.n[it.name]||0)*1.5+Math.min(6,(LA[it.bh||it.name]||0))+(SEENP.has(it.id)?0:3)-((now-it.ts)/36e5)/6+Math.random()*1.2})).sort((a,b)=>b.sc-a.sc).map(x=>x.it)}
+  list=rankX(res.flat().filter(okItem),likedTopics)}
+ else if(nTab==='following'){const ts=[...FOL.map(f=>'@'+f.h.toLowerCase()),...(Object.keys(LAH).length?['@liked']:[])];const r=await Promise.all(ts.map(t=>getTopic(t,force).catch(()=>[])));
+  list=r.flat().filter(x=>okItem(x)&&Date.now()-x.ts<7*864e5).sort((a,b)=>b.ts-a.ts);list=spread(list,3)}
  else if(nTab==='bookmarks'){list=BMK.slice()}
  else{list=(await getTopic(nTab,force)).filter(okItem).sort((a,b)=>b.ts-a.ts);
   if(!nTab.startsWith('@')){const now=Date.now();const per={};
@@ -979,7 +1018,7 @@ function showMore(){const L=$('nList');const os=onScreen();pool=pool.filter(x=>x
 function deeper(t,r){const f=t.startsWith('@')&&FOL.find(x=>'@'+x.h.toLowerCase()===t);const q=f?f.n:t==='trending'?'':t==='world news'?'news':t;
  const R=[()=>q?topicFeed(q+' news',t):bskyHot(t),()=>q?topicFeed(q+' updates',t):Promise.resolve([]),()=>q?bskySearch(q,t,'top').then(a=>a.filter(x=>(x.n?.likes||0)>=30)):Promise.resolve([])];
  return R[r]?R[r]().catch(()=>[]):Promise.resolve([])}
-async function loadMore(){if(moreBusy||moreDone||nTab==='bookmarks')return;if(showMore())return;moreBusy=true;const tab=nTab,my=nSeq;
+async function loadMore(){if(moreBusy||moreDone||nTab==='bookmarks')return;if(nTab==='following'&&!pool.length){moreDone=true;footer('You’re all caught up ✓');return}if(showMore())return;moreBusy=true;const tab=nTab,my=nSeq;
  try{while(!pool.length&&moreRound<3){const ts=tab==='for you'?[...topics(),...FOL.map(f=>'@'+f.h.toLowerCase())]:[tab];
    const r=moreRound++;let got=(await Promise.all(ts.map(t=>deeper(t,r)))).flat();
    if(tab==='for you'&&r===0)got.push(...(await Promise.all(topics().slice(8).map(t=>getTopic(t).catch(()=>[])))).flat());
@@ -995,7 +1034,9 @@ async function renderTweet(el){if(el.dataset.done)return;el.dataset.done=1;
  const box=document.createElement('div');box.style.cssText='position:absolute;left:0;right:0;opacity:0;pointer-events:none';el.style.position='relative';el.appendChild(box);
  try{const t=await twttrReady();const ok=await t.widgets.createTweet(el.dataset.tweet,box,{theme:'dark',dnt:true,conversation:'none',align:'center'});
   if(ok){[...el.children].forEach(c=>{if(c!==box)c.remove()});box.style.cssText='margin-bottom:4px'}else box.remove()}catch{box.remove()}}
-function embedTweets(){document.querySelectorAll('#nList .tweet:not([data-done])').forEach(el=>twIO?twIO.observe(el):renderTweet(el))}
+const vidIO=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting&&e.intersectionRatio>.6){if(!v.src&&v.dataset.src)v.src=v.dataset.src;v.play().catch(()=>{})}else v.pause()}),{root:document.getElementById('news'),threshold:[0,.6,1]}):null;
+function wireVids(){document.querySelectorAll('#nList video:not([data-w]),#pBody video:not([data-w])').forEach(v=>{v.dataset.w=1;vidIO&&vidIO.observe(v)})}
+function embedTweets(){wireVids();document.querySelectorAll('#nList .tweet:not([data-done])').forEach(el=>twIO?twIO.observe(el):renderTweet(el))}
 $('nSearch').addEventListener('submit',e=>{e.preventDefault();const raw=$('nQ').value.trim();if(!raw)return;$('nQ').value='';$('nQ').blur();
  if(raw.startsWith('@')){followAcct(raw.slice(1));return}
  const v=raw.toLowerCase();if(goodTopic(v)){SC[v]=(SC[v]||0)+1;store.set('nsearchc',SC);if(SC[v]>=3&&!INT[v]){INT[v]=2;saveInt();toast('You search this a lot — added to your For You')}}
@@ -1012,7 +1053,27 @@ function markNew(){let any=false;FOL.forEach(f=>{const t='@'+f.h.toLowerCase(),c
  $('nFol').classList.toggle('has',any);if(any&&!$('news').classList.contains('on'))$('bNews').classList.add('has')}
 async function checkNew(fetch){await Promise.all(FOL.map(f=>{const t='@'+f.h.toLowerCase();return cache[t]||!fetch?null:getTopic(t).catch(()=>[])}));
  FOL.forEach(f=>{const t='@'+f.h.toLowerCase();if(!FSEEN[t]){FSEEN[t]=Date.now();saveFol()}});if($('sFol').classList.contains('on'))renderAcc();else markNew()}
-function renderView(){const v=$('nView');if(nTab==='for you'){v.classList.remove('on');return}
+// X-style ranking: fresh + popular + personal, never the same account twice in a row
+function rankX(items,likedTopics){const now=Date.now();const fol=new Set(FOL.map(f=>'@'+f.h.toLowerCase()));
+ const sc=items.filter(it=>{const age=(now-it.ts)/36e5;const lk=(it.n?.likes??it.n?.upvotes??0);const mine=fol.has(it.topic)||it.topic==='@liked'||/^(fn|lk|it)/.test(it.id);
+   if(age>(mine?96:60))return false;if(it.id.startsWith('b')&&!mine&&lk<8)return false;if(it.tag&&/^About /.test(it.tag[0])&&lk<15)return false;return true})
+  .map(it=>{const age=Math.max(.25,(now-it.ts)/36e5),n=it.n||{};const lk=(n.likes??n.upvotes??0);
+   const vel=Math.log10(1+lk/Math.pow(age+2,1.1))*3+Math.log10(1+(n.reposts||0))*.8;
+   const m=it.med||{};const media=(m.vid?1.6:0)+(m.imgs?1:0)+(m.link||m.quote?.4:0)+(it.img?.6:0);
+   const pers=Math.min(4,(INT[it.topic]||(it.topic.startsWith('@')?4:1))*.5)+(likedTopics[it.topic]||0)*.8+Math.min(5,(LA[it.bh||it.name]||0))+(fol.has(it.topic)?2:0)-(NI.t[it.topic]||0)-(NI.n[it.name]||0)*1.5;
+   const tw=it.topic.split(/\s+/).filter(w=>w.length>2);const ded=tw.some(w=>(it.name||'').toLowerCase().includes(w))?2.5:0;
+   return {it,sc:vel+media+pers+ded+(SEENP.has(it.id)?-2.5:1.5)-age/14+Math.random()*1.6}}).sort((a,b)=>b.sc-a.sc).map(x=>x.it);
+ // mix topics like X: weighted round-robin so your interests always show up
+ const W=t=>t==='trending'?1.2:t==='world news'?1.6:t.startsWith('@')?(t==='@liked'?4:3.2):Math.max(1,Math.min(6,INT[t]||1))+(likedTopics[t]||0)*.5-(NI.t[t]||0);
+ const by={};sc.forEach(x=>(by[x.topic]=by[x.topic]||[]).push(x));const used={};const out=[];
+ while(Object.values(by).some(a=>a.length)){let best=null,bv=-1e9;for(const t in by){if(!by[t].length)continue;const v=W(t)/((used[t]||0)+1);if(v>bv){bv=v;best=t}}
+  out.push(by[best].shift());used[best]=(used[best]||0)+1}
+ return spread(out,6)}
+function spread(list,gap){const out=[],wait=[];const key=x=>x.bh||x.name;
+ for(const x of list){out.push(x);let i=0;while(i<wait.length){const w=wait[i];if(!out.slice(-gap).some(o=>key(o)===key(w))){out.push(w);wait.splice(i,1)}else i++}}
+ // re-pass to enforce gap
+ const res=[];const pend=list.slice();while(pend.length){let k=pend.findIndex(x=>!res.slice(-gap).some(o=>key(o)===key(x)));if(k<0)k=0;res.push(pend.splice(k,1)[0])}return res}
+function renderView(){const v=$('nView');const main=nTab==='for you'||nTab==='following';$('nTabs').style.display=main?'':'none';$('nTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.xt===nTab));if(main){v.classList.remove('on');return}
  if(nTab==='bookmarks'){$('nViewT').textContent='🔖 Bookmarks';$('nViewX').textContent='✕ Back to For You';$('nViewX').dataset.unf='';v.classList.add('on');return}
  const f=FOL.find(x=>'@'+x.h.toLowerCase()===nTab);$('nViewT').textContent=f?`${f.n}'s posts`:`Results for “${nTab}”`;v.classList.add('on');
  $('nViewX').textContent=f?'Unfollow':'✕ Back to For You';$('nViewX').dataset.unf=f?nTab:''}
@@ -1038,6 +1099,7 @@ function openNews(){const was=$('news').classList.contains('on');$('news').class
 async function refreshFromCache(){const real=getTopic;getTopic=async(t)=>cache[t]?cache[t].items:[];try{await loadNews(true,true)}finally{getTopic=real}}
 async function loadNewsCached(){const real=getTopic;getTopic=async(t)=>cache[t]?cache[t].items:[];try{await loadNews(false)}finally{getTopic=real}}
 function closeNews(){$('news').classList.remove('on');closePost()}
+$('nTabs').addEventListener('click',e=>{const b=e.target.closest('[data-xt]');if(!b||b.dataset.xt===nTab){$('news').scrollTo({top:0,behavior:'smooth'});return}nTab=b.dataset.xt;buzz();$('news').scrollTo({top:0});loadNews(false)});
 $('nLogo').onclick=()=>{buzz();openNews()};
 $('nBmk').onclick=()=>{nTab='bookmarks';$('news').scrollTo({top:0});loadNews(false)};
 $('nChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nTab=b.dataset.t;$('news').scrollTo({top:0});loadNews(false)});
@@ -1109,6 +1171,8 @@ $('actList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');i
  else if(b.dataset.a==='fw'){const a=acctOf(it);if(a){if(isFol(a.h))unFollow(a.h);else addFollow(a)}}});
 function feedClick(e){
  if(lpSup){lpSup=false;return}
+ const mu=e.target.closest('[data-mute]');if(mu){const v=mu.parentNode.querySelector('video');v.muted=!v.muted;mu.textContent=v.muted?'🔇':'🔊';if(!v.src&&v.dataset.src)v.src=v.dataset.src;v.play().catch(()=>{});return}
+ const ln=e.target.closest('[data-link]');if(ln){open(ln.dataset.link);return}
  const lk=e.target.closest('[data-like]');if(lk){toggleLike(lk.dataset.like);return}
  const bm=e.target.closest('[data-bm]');if(bm){toggleBm(bm.dataset.bm);return}
  const fw=e.target.closest('[data-fw]');if(fw){const f=JSON.parse(fw.dataset.fw);if(isFol(f.h)){unFollow(f.h);fw.classList.remove('on');fw.textContent='Follow'}else{addFollow(f);fw.classList.add('on');fw.textContent='Following'}return}
@@ -1139,13 +1203,13 @@ async function showPost(it){const P=$('pBody');$('post').scrollTo({top:0});
  const a=acctOf(it),liked=LIKES.includes(it.id),n=it.n||{};const f=a&&isFol(a.h);
  const nums=it.bh?[[n.replies,'Replies'],[n.reposts,'Reposts'],[n.quotes,'Quotes'],[n.likes,'Likes']]:it.rp?[[n.upvotes,'Upvotes'],[n.replies,'Comments']]:[];
  P.innerHTML=`<div class="pd"><div class="ph2"><div class="av">${it.avImg?`<img src="${esc(it.avImg)}" alt="">`:`<img src="${esc(fav(it.av||it.u))}" alt="" style="width:28px;height:28px">`}</div><div class="who"><b>${esc(it.name)}</b><small>${esc(it.handle||'')}</small></div>${a?`<button class="fbtn ${f?'on':''}" data-fw='${esc(JSON.stringify(a))}'>${f?'Following':'Follow'}</button>`:''}</div>
- ${it.tweet?`<div class="tweet" data-tweet="${esc(it.tweet)}" style="margin-top:12px"><div class="big">${esc(it.text)}</div></div>`:`<div class="big">${esc(it.text)}</div>${it.img?`<img class="im" src="${esc(it.img)}" alt="" style="width:100%;border-radius:18px;margin-bottom:12px">`:''}`}
+ ${it.tweet?`<div class="tweet" data-tweet="${esc(it.tweet)}" style="margin-top:12px"><div class="big">${esc(it.text)}</div></div>`:`<div class="big">${esc(it.text)}</div>${mediaHTML(it)}`}
  <div class="when">${new Date(it.ts).toLocaleString(undefined,{hour:'numeric',minute:'2-digit',month:'short',day:'numeric',year:'numeric'})}${it.tag?' · '+esc(it.tag[0]):''}</div>
  ${nums.length?`<div class="nums">${nums.map(([v,l])=>`<div><b>${numf(v||0)}</b> <span>${l}</span></div>`).join('')}</div>`:''}
  <div class="ft" style="display:flex"><button class="lk ${liked?'on':''}" data-like="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.3-8.6C1.2 8.6 2.8 5 6.3 5c2 0 3.2 1.1 3.7 2 .5-.9 1.7-2 3.7-2 3.5 0 5.1 3.6 3.6 6.4C19 15.6 12 20 12 20z"/></svg>${liked?'Liked':'Like'}</button><button class="bm ${isBm(it.id)?'on':''}" data-bm="${esc(it.id)}">${SVGBM}</button><button data-open="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button></div></div>
  <div class="rhead">Replies</div><div id="pReps"><div class="nload">Loading replies…</div></div>`;
  $('post').classList.add('on');
- if(it.tweet){const el=P.querySelector('.tweet');renderTweet(el)}
+ if(it.tweet){const el=P.querySelector('.tweet');renderTweet(el)}wireVids();
  const R=$('pReps');const repHTML=r=>`<div class="rep"><div class="av">${r.av?`<img src="${esc(r.av)}" alt="">`:esc((r.n||'?')[0])}</div><div style="min-width:0;flex:1"><div class="nm"><b>${esc(r.n)}</b> <span>${esc(r.h)} · ${ago(r.ts)}</span></div><div class="tx">${esc(r.t)}</div>${r.l!=null?`<div class="ft">♥ ${numf(r.l)}</div>`:''}</div></div>`;
  try{
   if(it.uri){const d=await jget(`https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri=${encodeURIComponent(it.uri)}&depth=1&parentHeight=0`);
