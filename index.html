@@ -823,7 +823,7 @@ const STOP=/^(how|what|why|who|when|where|is|are|the|a|an|to|of|in|on|for|and|do
 const JUNK=/^(hi|hii+|hello|hey|yo|sup|lol|lmao|ok|okay|yes|no|test|testing|thanks|thank you|bye|wow|cool|nice|idk|what|why|how|hm+|ha+|haha+|bruh|this|that|it|me|you|stuff|things|news|search|google|a|the|and)$/i;
 const QWORD=/^(how|what|why|who|when|where|is|are|can|could|should|would|do|does|did|will|i|im|i'm|my|tell|explain|define|calculate)\b/i;
 function goodTopic(t){t=(t||'').trim().toLowerCase();if(t.startsWith('@'))return t.length>2;if(t.length<3||JUNK.test(t)||QWORD.test(t))return false;if(t.split(/\s+/).length>4)return false;return /[a-z]{3}/.test(t)}
-const CAND=store.get('icand',{});
+const CAND=store.get('icand',{});const SC=store.get('nsearchc',{});
 function learn(q,w){
  if(!q||calc(q)||timeAns(q)||/^(weather|forecast|define|definition)\b|\b(weather|meaning)$/i.test(q)||QWORD.test(q.trim()))return;
  let t=cleanQ(q).toLowerCase().replace(/[^\p{L}\p{N}\s'&.-]/gu,'').trim();
@@ -834,6 +834,7 @@ function learn(q,w){
  const k=known||t;
  INT[k]=(INT[k]||0)+w; const keys=Object.keys(INT).sort((a,b)=>INT[b]-INT[a]); keys.slice(14).forEach(x=>{if(!(x in DEF_INT))delete INT[x]}); saveInt()}
 Object.keys(INT).forEach(k=>{if(!goodTopic(k)&&!(k in DEF_INT))delete INT[k]});saveInt();
+if(!store.get('int_v4',false)){Object.keys(INT).forEach(k=>{if(!(k in DEF_INT)&&!k.startsWith('@')&&INT[k]>2)INT[k]=1});store.set('int_v4',true);saveInt()}
 if(!store.get('int_v3',false)){if(INT.trending>3)INT.trending=3;store.set('int_v3',true);saveInt()}
 const ago=ts=>{const s=(Date.now()-ts)/1000;return s<60?'now':s<3600?Math.floor(s/60)+'m':s<86400?Math.floor(s/3600)+'h':s<604800?Math.floor(s/86400)+'d':new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const strip=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent||''};
@@ -880,15 +881,16 @@ const bskyItem=(p,topic,o={})=>{const r=p.record||{};const img=p.embed?.images?.
   stats:`${p.likeCount||0} likes · ${p.replyCount||0} replies`,uri:p.uri,bh:p.author.handle,n:{likes:p.likeCount||0,reposts:p.repostCount||0,quotes:p.quoteCount||0,replies:p.replyCount||0},u:`https://bsky.app/profile/${p.author.handle}/post/${p.uri.split('/').pop()}`}};
 async function wikiCard(q){try{const r=await wiki(q);const w=r&&r[0];if(!w)return[];const sm=await wikiSummary(w.t);if(!sm||!sm.extract)return[];return [{id:'wk'+sm.title,topic:q,ts:Date.now()-36e5,name:sm.title,handle:'Wikipedia',av:'https://en.wikipedia.org',text:sm.extract.split('. ').slice(0,2).join('. ')+'.',img:sm.thumbnail?.source||null,tag:['About','off'],u:sm.content_urls?.mobile?.page}]}catch{return[]}}
 async function bskyHot(topic){try{const d=await jget('https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed='+encodeURIComponent('at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot')+'&limit=30',7000);return (d.feed||[]).filter(f=>!f.reason&&!(f.post.labels||[]).length).map(f=>({...bskyItem(f.post,topic),tag:['Trending','new']}))}catch{return[]}}
-async function bskyActors(q){try{const d=await jget(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=12`,6000);
- return (d.actors||[]).filter(a=>!badLabels(a)&&!ADULT.test((a.displayName||'')+' '+(a.description||'')+' '+a.handle)&&a.avatar&&(a.displayName||'').length).slice(0,6).map(a=>({h:a.handle.replace('.bsky.social','').replace(/[^A-Za-z0-9_]/g,'_').slice(0,30),n:a.displayName,q:a.displayName,bsky:a.handle,avImg:a.avatar,d:(a.description||'').split('\n')[0].slice(0,80)}))}catch{return[]}}
-async function topicFeed(q,topic){const acc=(await bskyActors(q)).slice(0,6);
+const ACTC=store.get('actc',{});
+async function bskyActors(q){const ck=ACTC[q];if(ck&&Date.now()-ck.at<864e5)return ck.list;try{const d=await jget(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=12`,5000);
+ const list=(d.actors||[]).filter(a=>!badLabels(a)&&!ADULT.test((a.displayName||'')+' '+(a.description||'')+' '+a.handle)&&a.avatar&&(a.displayName||'').length).slice(0,6).map(a=>({h:a.handle.replace('.bsky.social','').replace(/[^A-Za-z0-9_]/g,'_').slice(0,30),n:a.displayName,q:a.displayName,bsky:a.handle,avImg:a.avatar,d:(a.description||'').split('\n')[0].slice(0,80)}));ACTC[q]={at:Date.now(),list};store.set('actc',ACTC);return list}catch{return[]}}
+async function topicFeed(q,topic){const acc=(await bskyActors(q)).slice(0,4);
  const feeds=await Promise.all(acc.map(a=>bskyAuthor(a.bsky,topic,a.n).then(r=>r.filter(x=>!x.bad&&x.en).slice(0,8)).catch(()=>[])));
  const w=q.toLowerCase().split(/\s+/);const pop=(await bskySearch(q,topic)).filter(x=>(x.n?.likes||0)>=50);
  return [...feeds.flat(),...pop]}
 const acctsHTML=list=>`<div class="who2 glass"><h4>Accounts</h4><div class="arow">${list.map(a=>`<div class="ac"><div class="av"><img src="${esc(a.avImg)}" alt=""></div><b>${esc(a.n)}</b><small>@${esc(a.bsky.replace('.bsky.social',''))}</small><button class="fbtn ${isFol(a.h)?'on':''}" data-fw='${esc(JSON.stringify({h:a.h,n:a.n,q:a.n,bsky:a.bsky,avImg:a.avImg}))}'>${isFol(a.h)?'Following':'Follow'}</button></div>`).join('')}</div></div>`;
-async function bskySearch(q,topic,sort='top'){try{const d=await jget(`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&sort=${sort}&limit=25&lang=en&since=${new Date(Date.now()-14*864e5).toISOString()}`,7000);const w=q.toLowerCase().replace(/"/g,'').split(/\s+/);return (d.posts||[]).filter(p=>(p.likeCount||0)>=(sort==='top'?10:3)&&w.every(x=>new RegExp('(^|[^a-z0-9])'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])').test((p.record?.text||'').toLowerCase()))).map(p=>bskyItem(p,topic)).filter(x=>!x.bad)}catch{return[]}}
-async function bskyAuthor(h,topic,name){try{const d=await jget(`https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${encodeURIComponent(h.includes('.')?h:h.toLowerCase()+'.bsky.social')}&limit=15&filter=posts_no_replies`);
+async function bskySearch(q,topic,sort='top'){try{const d=await jget(`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&sort=${sort}&limit=25&lang=en&since=${new Date(Date.now()-14*864e5).toISOString()}`,5000);const w=q.toLowerCase().replace(/"/g,'').split(/\s+/);return (d.posts||[]).filter(p=>(p.likeCount||0)>=(sort==='top'?10:3)&&w.every(x=>new RegExp('(^|[^a-z0-9])'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])').test((p.record?.text||'').toLowerCase()))).map(p=>bskyItem(p,topic)).filter(x=>!x.bad)}catch{return[]}}
+async function bskyAuthor(h,topic,name){try{const d=await jget(`https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${encodeURIComponent(h.includes('.')?h:h.toLowerCase()+'.bsky.social')}&limit=12&filter=posts_no_replies`,5000);
  return (d.feed||[]).filter(f=>!f.reason).map(f=>bskyItem(f.post,topic,{name})).filter(x=>Date.now()-x.ts<30*864e5)}catch{return[]}}
 /* followed accounts */
 const DEF_FOL=[{h:'HYPEX',n:'HYPEX',q:'HYPEX Fortnite'},{h:'ShiinaBR',n:'Shiina',q:'ShiinaBR Fortnite'},{h:'theweeknd',n:'The Weeknd',q:'"The Weeknd"'},{h:'FortniteGame',n:'Fortnite',q:'Fortnite update'}];
@@ -911,7 +913,9 @@ const srcFor=t=>t==='@liked'?()=>Promise.all(Object.entries(LAH).sort((a,b)=>(LA
  reddit(`search.json?q=${encodeURIComponent(t)}&sort=new&t=week`,t,t.replace(/\b\w/g,c=>c.toUpperCase()))]));
 const cache=(()=>{try{const c=store.get('ncache',{});const now=Date.now();Object.keys(c).forEach(k=>{if(now-c[k].at>36e5*12)delete c[k];else{c[k].at=0;c[k].items=c[k].items.filter(x=>!x.bad&&!ADULT.test(x.text||'')&&!ADULT.test(x.name||''))}});return c}catch{return{}}})();
 let cacheSaveT=null;function saveCache(){clearTimeout(cacheSaveT);cacheSaveT=setTimeout(()=>{try{const o={};Object.keys(cache).forEach(k=>{o[k]={at:Date.now(),items:cache[k].items.slice(0,40)}});store.set('ncache',o)}catch{try{localStorage.removeItem('br_ncache')}catch{}}},800)}
-var getTopic=async function(t,force){if(!force&&cache[t]&&Date.now()-cache[t].at<5*6e4)return cache[t].items;let items=(await srcFor(t)()).flat().filter(x=>x&&!x.bad&&!ADULT.test(x.text||'')&&!ADULT.test(x.name||'')&&!ADULT.test(x.handle||''));if(!items.length&&cache[t]?.items.length)items=cache[t].items;cache[t]={at:Date.now(),items};saveCache();return items}
+const inflight={};
+var getTopic=async function(t,force){if(inflight[t])return inflight[t];const pr=getTopic0(t,force);inflight[t]=pr;try{return await pr}finally{delete inflight[t]}};
+async function getTopic0(t,force){if(!force&&cache[t]&&Date.now()-cache[t].at<5*6e4)return cache[t].items;let items=(await srcFor(t)()).flat().filter(x=>x&&!x.bad&&!ADULT.test(x.text||'')&&!ADULT.test(x.name||'')&&!ADULT.test(x.handle||''));if(!items.length&&cache[t]?.items.length)items=cache[t].items;cache[t]={at:Date.now(),items};saveCache();return items}
 let nTab='for you';
 function topics(){return Object.keys(INT).sort((a,b)=>INT[b]-INT[a])}
 const cap=t=>t.replace(/\b\w/g,c=>c.toUpperCase());
@@ -930,12 +934,15 @@ const twHTML=it=>{if(it.who)return whoHTML(it.who);if(it.accts)return acctsHTML(
  <div class="tx">${esc(it.text)}</div>${it.img?`<img class="im" src="${esc(it.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}
  ${ftHTML(it)}</div></div>`};
 let shown=[],nSeq=0;
-async function loadNews(force){
+async function loadNews(force,quiet){
  const my=++nSeq; renderChips(); const L=$('nList');
  const same=L.dataset.tab===nTab&&shown.length&&force;$('newPill').classList.remove('on');
  if(!L.children.length||L.dataset.tab!==nTab){L.innerHTML='<div class="nload">Loading the latest…</div>'}else if(!same)L.classList.add('ld');L.dataset.tab=nTab;
  let list;
- if(nTab==='for you'){const ts=[...topics().filter(goodTopic).slice(0,6),...FOL.map(f=>'@'+f.h.toLowerCase()),...(Object.keys(LAH).length?['@liked']:[])];const res=await Promise.all(ts.map(t=>getTopic(t,force).catch(()=>[])));
+ if(nTab==='for you'){const ts=[...topics().filter(t=>goodTopic(t)&&(t in DEF_INT||INT[t]>=2)).slice(0,6),...FOL.map(f=>'@'+f.h.toLowerCase()),...(Object.keys(LAH).length?['@liked']:[])];const got={};const all=Promise.all(ts.map(t=>getTopic(t,force).then(r=>{got[t]=r}).catch(()=>{got[t]=[]})));
+  const quick=await Promise.race([all.then(()=>true),new Promise(r=>setTimeout(()=>r(false),1800))]);
+  if(!quick){const me=nSeq;all.then(()=>{if(me===nSeq&&nTab==='for you'&&$('news').classList.contains('on'))refreshFromCache()})}
+  const res=ts.map(t=>got[t]||(cache[t]?cache[t].items:[]));
   const likedTopics={};LIKES.forEach(id=>{const it=Object.values(cache).flatMap(c=>c.items).find(x=>x.id===id);if(it)likedTopics[it.topic]=(likedTopics[it.topic]||0)+1});
   BMK.forEach(b=>{likedTopics[b.topic]=(likedTopics[b.topic]||0)+1.5});
   const now=Date.now();list=res.flat().filter(okItem).map(it=>({it,sc:(INT[it.topic]||(it.topic.startsWith('@')?5:1))+(likedTopics[it.topic]||0)*2-(NI.t[it.topic]||0)-(NI.n[it.name]||0)*1.5+Math.min(6,(LA[it.bh||it.name]||0))+(SEENP.has(it.id)?0:3)-((now-it.ts)/36e5)/6+Math.random()*1.2})).sort((a,b)=>b.sc-a.sc).map(x=>x.it)}
@@ -951,7 +958,7 @@ async function loadNews(force){
  renderView();
  if(nTab.startsWith('@')){FSEEN[nTab]=Date.now();saveFol();renderAcc()}
  if(same){const have=new Set(shown.map(x=>x.id)),hk=new Set(shown.map(tkey));const os=onScreen();const fresh=list.filter(x=>x.ts&&!x.accts&&!have.has(x.id)&&!hk.has(tkey(x))&&!os.ids.has(x.id)&&!os.tx.has(tkey(x))).sort((a,b)=>(SEENP.has(a.id)-SEENP.has(b.id))).slice(0,15);
-  L.classList.remove('ld');if(!fresh.length){toast('You’re up to date');return}
+  L.classList.remove('ld');if(!fresh.length){if(!quiet)toast('You’re up to date');return}
   fresh.forEach(x=>{nSeen.add(x.id);nSeen.add(tkey(x))});const pids=new Set(fresh.map(x=>x.id));pool=pool.filter(x=>!pids.has(x.id));
   shown.unshift(...fresh);L.insertAdjacentHTML('afterbegin',fresh.map(twHTML).join(''));markSeen(fresh);embedTweets();
   const P=$('newPill');P.textContent=`↑ ${fresh.length} new post${fresh.length>1?'s':''}`;P.classList.add('on');setTimeout(()=>P.classList.remove('on'),4000);return}
@@ -991,8 +998,8 @@ async function renderTweet(el){if(el.dataset.done)return;el.dataset.done=1;
 function embedTweets(){document.querySelectorAll('#nList .tweet:not([data-done])').forEach(el=>twIO?twIO.observe(el):renderTweet(el))}
 $('nSearch').addEventListener('submit',e=>{e.preventDefault();const raw=$('nQ').value.trim();if(!raw)return;$('nQ').value='';$('nQ').blur();
  if(raw.startsWith('@')){followAcct(raw.slice(1));return}
- const v=raw.toLowerCase();const good=goodTopic(v);if(good){const top=Math.max(0,...Object.values(INT));INT[v]=Math.max((INT[v]||0)+3,top+1);saveInt()}
- nTab=v;$('news').scrollTo({top:0});if(good)toast('Added to your For You');loadNews(true)});
+ const v=raw.toLowerCase();if(goodTopic(v)){SC[v]=(SC[v]||0)+1;store.set('nsearchc',SC);if(SC[v]>=3&&!INT[v]){INT[v]=2;saveInt();toast('You search this a lot — added to your For You')}}
+ nTab=v;$('news').scrollTo({top:0});loadNews(true)});
 function followAcct(h){h=h.replace(/^@/,'').replace(/[^A-Za-z0-9_]/g,'').slice(0,15);if(!h)return;
  if(!FOL.some(f=>f.h.toLowerCase()===h.toLowerCase()))FOL.unshift({h,n:h,q:h});FSEEN['@'+h.toLowerCase()]=Date.now();saveFol();renderAcc();document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));
  nTab='@'+h.toLowerCase();$('news').scrollTo({top:0});toast('Following @'+h);loadNews(true)}
@@ -1028,6 +1035,7 @@ $('nAcc').addEventListener('click',e=>{const u=e.target.closest('[data-unf]');
 })();
 function openNews(){const was=$('news').classList.contains('on');$('news').classList.add('on');closePost();if(was&&nTab!=='for you')nTab='for you';$('news').scrollTo({top:0,behavior:was?'smooth':'auto'});
  const hasCache=Object.keys(cache).length>0;if(!$('nList').querySelector('.tw')&&hasCache){Promise.resolve(loadNewsCached()).then(()=>loadNews(true))}else loadNews(true)}
+async function refreshFromCache(){const real=getTopic;getTopic=async(t)=>cache[t]?cache[t].items:[];try{await loadNews(true,true)}finally{getTopic=real}}
 async function loadNewsCached(){const real=getTopic;getTopic=async(t)=>cache[t]?cache[t].items:[];try{await loadNews(false)}finally{getTopic=real}}
 function closeNews(){$('news').classList.remove('on');closePost()}
 $('nLogo').onclick=()=>{buzz();openNews()};
