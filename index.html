@@ -109,6 +109,15 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 #bar.searching #tools{touch-action:auto}
 #bar.searching #xBtn{width:64px;margin-left:0;opacity:1;transform:none;pointer-events:auto}
 #tcount{position:absolute;font-size:11px;font-weight:800;top:50%;left:50%;transform:translate(-50%,-50%)}
+#view{position:absolute;inset:0;z-index:3;background:#000;opacity:0;transform:translateY(40px) scale(.97);pointer-events:none;transition:opacity .3s,transform .6s var(--spring)}
+#view.on{opacity:1;transform:none;pointer-events:auto}
+#frame{position:absolute;left:0;width:100%;top:calc(env(safe-area-inset-top) + 58px);height:calc(100% - env(safe-area-inset-top) - 58px - env(safe-area-inset-bottom) - 84px);border:0;background:#fff;border-radius:18px 18px 0 0}
+#vtop{position:absolute;left:0;right:0;top:env(safe-area-inset-top);height:58px;display:flex;align-items:center;gap:10px;padding:0 14px}
+#vtop .c{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none}
+#vtop .c svg{width:19px;height:19px}
+#vHost{flex:1;height:42px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 14px}
+#vHost svg{width:14px;height:14px;flex:none;opacity:.7}
+#vLoad{position:absolute;left:0;top:calc(env(safe-area-inset-top) + 56px);height:2px;width:0;background:var(--accent);transition:width 2s var(--soft),opacity .3s;border-radius:2px}
 #sugg{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 86px + var(--kb,0px));z-index:6;border-radius:26px;max-height:45vh;overflow:auto;
  opacity:0;transform:translateY(16px) scale(.96);pointer-events:none;transition:opacity .25s,transform .5s var(--spring)}
 #sugg.on{opacity:1;transform:none;pointer-events:auto}
@@ -169,6 +178,17 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
   <h2>Recently visited <button id="clearHist" class="chip glass tap">Clear</button></h2>
   <div class="card glass" id="recent"></div>
 </main>
+
+<div id="view">
+  <div id="vtop">
+    <button class="c glass tap" id="vClose" aria-label="Close page"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div id="vHost" class="glass"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="vHostT">google.com</span></div>
+    <button class="c glass tap" id="vReload" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+    <button class="c glass tap" id="vExt" aria-label="Open in Safari"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+  </div>
+  <div id="vLoad"></div>
+  <iframe id="frame" title="Page" referrerpolicy="origin" allow="fullscreen; clipboard-write" ></iframe>
+</div>
 
 <div id="sugg" class="glass"></div>
 
@@ -312,8 +332,28 @@ function open(u,title){
  if(!S.priv) S.hist=[{u,t,at:Date.now()},...S.hist.filter(h=>h.u!==u)].slice(0,200);
  const tab=list.find(x=>x.id===cur); if(tab){tab.u=u;tab.t=t}
  save(); render();
- const a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove();
+ if(inApp(u)) viewPage(u); else openExternal(u);
 }
+function openExternal(u){const a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove();}
+/* sites that refuse to be shown inside other apps -> Safari sheet */
+const BLOCKED=/(^|\.)(youtube|youtu|tiktok|instagram|roblox|facebook|fb|messenger|x|twitter|reddit|discord|netflix|spotify|snapchat|pinterest|amazon|twitch|github|linkedin|whatsapp|apple|icloud|microsoft|live|outlook|openai|chatgpt|fortnite|epicgames|paypal)\.|^mail\.google\.|^accounts\.google\./i;
+function inApp(u){try{const h=new URL(u).hostname.replace(/^www\./,'');return !BLOCKED.test(h)}catch{return false}}
+function frameURL(u){
+ try{const x=new URL(u);
+  if(/(^|\.)google\.[a-z.]+$/.test(x.hostname)){ if(x.pathname==='/'||x.pathname==='')x.pathname='/webhp'; x.searchParams.set('igu','1'); }
+  return x.toString()}catch{return u}
+}
+let viewURL=null;
+function viewPage(u){
+ viewURL=u; $('vHostT').textContent=host(u);
+ const L=$('vLoad'); L.style.transition='none';L.style.opacity=1;L.style.width='0';void L.offsetWidth;L.style.transition='';L.style.width='80%';
+ $('frame').src=frameURL(u); $('view').classList.add('on');
+}
+function closePage(){ $('view').classList.remove('on'); setTimeout(()=>{if(!$('view').classList.contains('on'))$('frame').src='about:blank'},400); viewURL=null }
+$('frame').addEventListener('load',()=>{const L=$('vLoad');L.style.width='100%';setTimeout(()=>L.style.opacity=0,300)});
+$('vClose').onclick=()=>{closePage();lensTo(0)};
+$('vReload').onclick=()=>{if(viewURL)viewPage(viewURL)};
+$('vExt').onclick=()=>{if(viewURL)openExternal(viewURL)};
 
 /* ---------- render ---------- */
 function renderClock(){
@@ -422,7 +462,7 @@ $('addForm').addEventListener('submit',e=>{e.preventDefault();const u=toUrl($('f
 
 /* ---------- liquid tab bar ---------- */
 const tools=$('tools'),lens=$('lens'),tbtns=[...tools.querySelectorAll(':scope>button')];
-const ACT={bHome:()=>$('home').scrollTo({top:0,behavior:'smooth'}),bSearch:()=>openSearch(),bTabs:()=>{renderTabs();sheet('sTabs')},bMenu:()=>{renderMenu();sheet('sMenu')}};
+const ACT={bHome:()=>{if($('view').classList.contains('on'))closePage();else $('home').scrollTo({top:0,behavior:'smooth'})},bSearch:()=>openSearch(),bTabs:()=>{renderTabs();sheet('sTabs')},bMenu:()=>{renderMenu();sheet('sMenu')}};
 let selI=0,lx=0,lastX=0,lastT=0,vel=0;
 function placeLens(x,w,sx=1,sy=1){lens.style.width=w+'px';lens.style.transform=`translateX(${x}px) scale(${sx},${sy})`}
 function lensTo(i){selI=i;const b=tbtns[i];tbtns.forEach((t,j)=>t.classList.toggle('sel',j===i));placeLens(b.offsetLeft-6,b.offsetWidth)}
