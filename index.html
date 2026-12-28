@@ -139,7 +139,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .tw .nm{display:flex;gap:5px;align-items:baseline;font-size:15px;white-space:nowrap;overflow:hidden}
 .tw .nm b{overflow:hidden;text-overflow:ellipsis}
 .tw .nm span{color:var(--sub);font-size:14px;overflow:hidden;text-overflow:ellipsis}
-.tw .tx{font-size:15.5px;line-height:1.42;margin:3px 0 8px;white-space:pre-line;word-wrap:break-word;user-select:text;-webkit-user-select:text}
+.tw .tx{display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;line-height:1.42;margin:3px 0 8px;white-space:pre-line;word-wrap:break-word;user-select:text;-webkit-user-select:text}
 .tw .im{width:100%;max-height:420px;object-fit:cover;border-radius:18px;border:.5px solid rgba(255,255,255,.15);margin-bottom:8px;display:block;background:#111}
 .tw .ft{display:flex;gap:26px;color:var(--sub);font-size:13px;align-items:center}
 .tw .ft button{display:flex;gap:6px;align-items:center;color:var(--sub);padding:4px 0}
@@ -147,6 +147,8 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .tw .ft .lk.on{color:#ff4f7b}.tw .ft .lk.on svg{fill:#ff4f7b;stroke:#ff4f7b}
 .tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.12);margin-left:4px;vertical-align:1px}
 .tag.leak{background:rgba(255,190,40,.2);color:#ffcf5a}.tag.new{background:rgba(80,160,255,.2);color:#8cc0ff}.tag.off{background:rgba(80,220,140,.18);color:#7fe3a7}
+.tw.emb .bd{width:100%}.tw.emb .tweet{margin:4px 0 6px}.tw.emb .tweet iframe{max-width:100%!important}
+#nQ::-webkit-search-cancel-button{display:none}
 .nload{padding:30px 18px;color:var(--sub);text-align:center}
 #bNews .ndot{position:absolute;top:11px;right:calc(50% - 19px);width:9px;height:9px;border-radius:50%;background:#ff4f7b;box-shadow:0 0 0 2px #000;display:none}
 #bNews.has .ndot{display:block}
@@ -249,6 +251,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 
 <section id="news">
   <div class="nh"><h1>Orbit News</h1><div style="display:flex;gap:8px"><button class="c glass tap" id="nInt" aria-label="Interests"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button><button class="c glass tap" id="nRef" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button></div></div>
+  <form id="nSearch" style="padding:0 16px 10px"><div class="glass" style="border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 16px;height:48px"><svg viewBox="0 0 24 24" style="width:19px;height:19px;opacity:.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="nQ" type="search" enterkeyhint="search" placeholder="Search tweets, @accounts, topics" autocapitalize="off" autocorrect="off" style="flex:1;background:none;border:0;outline:0;font-size:16px;color:#fff"></div></form>
   <div class="chips" id="nChips"></div>
   <div id="nList"></div>
 </section>
@@ -718,8 +721,9 @@ async function quickAnswer(qs,W,D){
  return {html,from,ctx,found:!!main||!!(D&&D.AbstractText)}}
 
 /* ---------- Orbit News ---------- */
-const DEF_INT={'fortnite':5,'the weeknd':5,'world news':4};
+const DEF_INT={'trending':6,'@hypex':5,'fortnite':5,'the weeknd':5,'world news':4};
 let INT=store.get('interests',null)||{...DEF_INT};
+if(!store.get('int_v2',false)){INT={...DEF_INT,...INT};store.set('int_v2',true);store.set('interests',INT)}
 let LIKES=store.get('likes',[]);
 const saveInt=()=>{store.set('interests',INT);store.set('likes',LIKES.slice(0,300))};
 const STOP=/^(how|what|why|who|when|where|is|are|the|a|an|to|of|in|on|for|and|do|does|can|i|my|me|you|weather|define|time|date|calculate)$/i;
@@ -736,8 +740,9 @@ async function reddit(path,topic,label){
  try{const d=await jget(`https://www.reddit.com/${path}${path.includes('?')?'&':'?'}raw_json=1&limit=15`,9000);
   return (d.data?.children||[]).map(c=>c.data).filter(p=>!p.stickied&&!p.over_18).map(p=>{
    const prev=p.preview?.images?.[0];const img=(prev?.resolutions?.slice(-2)[0]||prev?.source)?.url||(/\.(jpe?g|png|gif|webp)$/i.test(p.url||'')?p.url:null);
-   const tw=/(^|\.)(x|twitter)\.com/i.test(host(p.url||''));
-   return {id:'r'+p.id,topic,ts:p.created_utc*1000,name:label||('r/'+p.subreddit),handle:p.author?'@'+p.author:'reddit',av:'https://www.reddit.com',
+   const tw=/(^|\.)(x|twitter|fxtwitter|vxtwitter|fixupx)\.com/i.test(host(p.url||''));
+   const tid=tw?((p.url||'').match(/status(?:es)?\/(\d{1,25})/)||[])[1]:null;
+   return {id:tid?'t'+tid:'r'+p.id,tweet:tid||null,topic,ts:p.created_utc*1000,name:label||('r/'+p.subreddit),handle:p.author?'@'+p.author:'reddit',av:'https://www.reddit.com',
     text:p.title+(p.selftext?'\n'+p.selftext.slice(0,280)+(p.selftext.length>280?'…':''):''),img,tag:tw?['From X','new']:null,
     stats:`${p.score>=1000?(p.score/1000).toFixed(1)+'k':p.score} upvotes · ${p.num_comments} replies`,u:'https://www.reddit.com'+p.permalink}})}catch{return[]}}
 async function fnOfficial(){try{const d=(await jget('https://fortnite-api.com/v2/news/br')).data;const ts=Date.parse(d.date);
@@ -755,18 +760,29 @@ async function wikiNews(){const out=[];for(const back of[0,1]){const d=new Date(
  try{const f=await jget(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}`);
   (f.news||[]).forEach((n,i)=>{const l=n.links?.[0];out.push({id:'wn'+strip(n.story).slice(0,40),topic:'world news',ts:d.getTime()-i*6e4,name:'World News',handle:'In the news · Wikipedia',av:'https://en.wikipedia.org',text:strip(n.story),img:l?.thumbnail?.source||null,u:l?.content_urls?.mobile?.page||'https://en.wikipedia.org/wiki/Portal:Current_events'})})}catch{}
  if(out.length)break}return out}
+async function mostRead(){const out=[];for(const back of[1,2]){const d=new Date(Date.now()-back*864e5);const p=n=>String(n).padStart(2,'0');
+ try{const f=await jget(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}`);
+  (f.mostread?.articles||[]).filter(a=>!/^(Main_Page|Special:|Wikipedia:|Portal:)/.test(a.title)).slice(0,15).forEach((a,i)=>out.push({id:'mr'+a.title,topic:'trending',ts:Date.now()-i*9e4,name:'Trending',handle:`#${i+1} · ${(a.views/1000).toFixed(0)}k people looked this up`,av:'https://en.wikipedia.org',text:`${a.normalizedtitle||a.title.replace(/_/g,' ')}${a.description?' · '+a.description:''}\n${a.extract?(a.extract.split('. ')[0]).slice(0,220)+'.':''}`,img:a.thumbnail?.source||null,tag:['Trending','new'],u:a.content_urls?.mobile?.page}))}catch{}
+ if(out.length)break}return out}
+const handleQ=h=>`search.json?q=${encodeURIComponent(`url:x.com/${h} OR url:twitter.com/${h}`)}&sort=new&t=month`;
 const SRC={
- 'fortnite':()=>Promise.all([fnOfficial(),fnLeaks(),reddit('r/FortniteLeaks/new.json','fortnite'),reddit('r/FortNiteBR/hot.json','fortnite')]),
- 'the weeknd':()=>Promise.all([itunes(479756766,'the weeknd','The Weeknd'),reddit('r/TheWeeknd/new.json','the weeknd')]),
+ 'trending':()=>Promise.all([mostRead(),reddit('r/popular/hot.json','trending'),reddit(`search.json?q=${encodeURIComponent('url:x.com OR url:twitter.com')}&sort=hot&t=day`,'trending')]),
+ 'fortnite':()=>Promise.all([fnOfficial(),fnLeaks(),reddit(handleQ('HYPEX'),'fortnite'),reddit(handleQ('ShiinaBR'),'fortnite'),reddit('r/FortniteLeaks/new.json','fortnite'),reddit('r/FortNiteBR/hot.json','fortnite')]),
+ 'the weeknd':()=>Promise.all([itunes(479756766,'the weeknd','The Weeknd'),reddit(handleQ('theweeknd'),'the weeknd'),reddit(`search.json?q=${encodeURIComponent('weeknd (url:x.com OR url:twitter.com)')}&sort=new&t=month`,'the weeknd'),reddit('r/TheWeeknd/new.json','the weeknd')]),
  'world news':()=>Promise.all([wikiNews(),reddit('r/worldnews/hot.json','world news')])};
-const srcFor=t=>SRC[t]||(()=>Promise.all([reddit(`search.json?q=${encodeURIComponent(t)}&sort=new&t=month`,t,t.replace(/\b\w/g,c=>c.toUpperCase()))]));
+const srcFor=t=>SRC[t]||(t.startsWith('@')?()=>Promise.all([reddit(handleQ(t.slice(1)),t,t)]):()=>Promise.all([
+ reddit(`search.json?q=${encodeURIComponent(`${t} (url:x.com OR url:twitter.com)`)}&sort=new&t=month`,t),
+ reddit(`search.json?q=${encodeURIComponent(t)}&sort=new&t=week`,t,t.replace(/\b\w/g,c=>c.toUpperCase()))]));
 const cache={};
 async function getTopic(t,force){if(!force&&cache[t]&&Date.now()-cache[t].at<5*6e4)return cache[t].items;const items=(await srcFor(t)()).flat();cache[t]={at:Date.now(),items};return items}
 let nTab='for you';
 function topics(){return Object.keys(INT).sort((a,b)=>INT[b]-INT[a])}
 const cap=t=>t.replace(/\b\w/g,c=>c.toUpperCase());
-function renderChips(){$('nChips').innerHTML=['for you',...topics()].map(t=>`<button class="glass tap ${t===nTab?'on':''}" data-t="${esc(t)}">${t==='for you'?'For You':esc(cap(t))}</button>`).join('')}
-const twHTML=it=>{const liked=LIKES.includes(it.id);return `<div class="tw" data-id="${esc(it.id)}">
+function renderChips(){$('nChips').innerHTML=['for you',...topics()].map(t=>`<button class="glass tap ${t===nTab?'on':''}" data-t="${esc(t)}">${t==='for you'?'For You':t==='trending'?'🔥 Trending':esc(t.startsWith('@')?t:cap(t))}</button>`).join('')}
+const twHTML=it=>{const liked=LIKES.includes(it.id);
+ if(it.tweet)return `<div class="tw emb" data-id="${esc(it.id)}"><div class="bd"><div class="nm"><b>${esc(it.name)}</b><i class="tag new">Tweet</i><span>· ${ago(it.ts)}</span></div><div class="tweet" data-tweet="${esc(it.tweet)}"><div class="tx">${esc(it.text)}</div></div>
+ <div class="ft"><button class="lk ${liked?'on':''}" data-like="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.3-8.6C1.2 8.6 2.8 5 6.3 5c2 0 3.2 1.1 3.7 2 .5-.9 1.7-2 3.7-2 3.5 0 5.1 3.6 3.6 6.4C19 15.6 12 20 12 20z"/></svg>${liked?'Liked':'Like'}</button>${it.stats?`<span>${esc(it.stats)}</span>`:''}</div></div></div>`;
+ return `<div class="tw" data-id="${esc(it.id)}">
  <div class="av glass"><img src="${esc(fav(it.av))}" alt="" onerror="this.replaceWith(document.createTextNode('${esc((it.name||'?')[0])}'))"></div>
  <div class="bd"><div class="nm"><b>${esc(it.name)}</b>${it.tag?`<i class="tag ${it.tag[1]}">${esc(it.tag[0])}</i>`:''}<span>· ${esc(it.handle)} · ${ago(it.ts)}</span></div>
  <div class="tx">${esc(it.text)}</div>${it.img?`<img class="im" src="${esc(it.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}
@@ -782,8 +798,22 @@ async function loadNews(force){
  else list=(await getTopic(nTab,force)).sort((a,b)=>b.ts-a.ts);
  if(my!==nSeq)return;
  const seen=new Set();shown=list.filter(x=>x.ts&&!seen.has(x.id)&&seen.add(x.id)).slice(0,80);
- L.innerHTML=shown.length?shown.map(twHTML).join(''):'<div class="nload">Nothing new right now. Pull refresh in a bit.</div>';
+ L.innerHTML=shown.length?shown.map(twHTML).join(''):'<div class="nload">Nothing found right now. Try another search or refresh in a bit.</div>';
+ embedTweets();
  store.set('newsSeen',Date.now());$('bNews').classList.remove('has')}
+let twLoad=null;
+function twttrReady(){if(window.twttr?.widgets)return Promise.resolve(window.twttr);if(twLoad)return twLoad;
+ twLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://platform.twitter.com/widgets.js';sc.async=true;sc.onload=()=>{const t=window.twttr;t&&t.ready?t.ready(res):res(t)};sc.onerror=rej;document.head.appendChild(sc)});
+ twLoad.catch(()=>{twLoad=null});return twLoad}
+const twIO=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;twIO.unobserve(e.target);renderTweet(e.target)}),{root:document.getElementById('news'),rootMargin:'600px 0px'}):null;
+async function renderTweet(el){if(el.dataset.done)return;el.dataset.done=1;
+ const box=document.createElement('div');box.style.cssText='position:absolute;left:0;right:0;opacity:0;pointer-events:none';el.style.position='relative';el.appendChild(box);
+ try{const t=await twttrReady();const ok=await t.widgets.createTweet(el.dataset.tweet,box,{theme:'dark',dnt:true,conversation:'none',align:'center'});
+  if(ok){[...el.children].forEach(c=>{if(c!==box)c.remove()});box.style.cssText='margin-bottom:4px'}else box.remove()}catch{box.remove()}}
+function embedTweets(){document.querySelectorAll('#nList .tweet:not([data-done])').forEach(el=>twIO?twIO.observe(el):renderTweet(el))}
+$('nSearch').addEventListener('submit',e=>{e.preventDefault();let v=$('nQ').value.trim().toLowerCase();if(!v)return;
+ if(/^[a-z0-9_]{2,15}$/.test(v)&&$('nQ').value.trim().startsWith('@'))v='@'+v; if(v.startsWith('@'))v='@'+v.slice(1).replace(/[^a-z0-9_]/g,'');
+ INT[v]=(INT[v]||0)+3;saveInt();$('nQ').value='';$('nQ').blur();nTab=v;$('news').scrollTo({top:0});loadNews(true)});
 function openNews(){$('news').classList.add('on');loadNews(false)}
 function closeNews(){$('news').classList.remove('on')}
 $('nRef').onclick=()=>loadNews(true);
