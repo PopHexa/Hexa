@@ -453,6 +453,12 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
   <form id="aiForm"><label class="field">Gemini API key<input id="aiKey" type="password" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   <button class="btn glass tap" type="submit">Save</button></form>
   <p class="hint">The key is kept only on this phone.</p>
+  <div class="card glass" id="boostCard" style="padding:16px 16px 14px;margin:18px 0 6px">
+    <b style="font-size:16px">Search boost</b> <span class="hint" style="margin:0">· free, more websites</span>
+    <p class="hint" style="margin:6px 0 10px">Orbit gets web results from Bing through a free service called rss2json. Without a key it only allows a few new searches a day. A free key (just an email) gives 10,000 a day and 3 pages of results per search.</p>
+    <ol class="hint" style="margin:0 0 10px;padding-left:18px;line-height:1.7"><li>Open <b>rss2json.com/register</b> and sign up</li><li>Copy your <b>API key</b> from your account page</li><li>Paste it below</li></ol>
+    <form id="boostForm"><label class="field">rss2json API key<input id="boostKey" type="password" placeholder="paste key" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="btn glass tap" type="submit">Save</button></form>
+  </div>
 </div></div>
 
 <!-- following -->
@@ -781,6 +787,7 @@ $('wpFile').addEventListener('change',e=>{
 /* ---------- Orbit Search ---------- */
 const getKey=()=>store.get('aikey','');
 $('mAI').onclick=()=>{sheet('sMenu',false);$('aiKey').value=getKey();laiUI();sheet('sAI')};
+$('boostForm').addEventListener('submit',e=>{e.preventDefault();store.set('r2jkey',$('boostKey').value.trim());sheet('sAI',false);toast(store.get('r2jkey','')?'Search boost on':'Search boost off');Object.keys(ENT).forEach(k=>delete ENT[k])});
 $('aiForm').addEventListener('submit',e=>{e.preventDefault();store.set('aikey',$('aiKey').value.trim());sheet('sAI',false);toast(getKey()?'AI overviews on':'AI overviews off');if(viewURL&&viewURL.startsWith('orbit:'))runSearch(decodeURIComponent(viewURL.slice(6)),true)});
 const fav=u=>`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host(u))}&sz=64`;
 function md(t){ // tiny markdown -> safe html
@@ -1333,12 +1340,13 @@ const ageAt=(a,b)=>{let n=b.getUTCFullYear()-a.getUTCFullYear();if(b.getUTCMonth
 // ---- whole-web results (Bing RSS through rss2json), strictly filtered
 const BADWEB=/porn|xxx|\bsex|nsfw|fetish|hentai|onlyfans|escort|nude|naked|camgirl|erotic|xvideos|xhamster|redtube|brazzers|chaturbate|stripchat|pornhub|r34|rule34|milf|boob|nsfw/i;
 const FCACHE={};
-async function feedItems(url){if(FCACHE[url])return FCACHE[url];const k='fc:'+url;try{const c=JSON.parse(sessionStorage.getItem(k)||'null');if(c)return FCACHE[url]=c}catch{}
- let items=[];try{const d=await jget('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url),7000);if(d.status==='ok')items=d.items||[]}catch{}
+async function feedItems(url){if(FCACHE[url])return FCACHE[url];const k='fc:'+url;try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c&&Date.now()-c.at<864e5)return FCACHE[url]=c.items}catch{}
+ let items=[];const rk=store.get('r2jkey','');try{const d=await jget('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url)+(rk?'&api_key='+encodeURIComponent(rk)+'&count=50':''),7000);if(d.status==='ok')items=d.items||[]}catch{}
  if(!items.length){try{const d=await jget('https://api.allorigins.win/get?url='+encodeURIComponent(url),6000);const x=new DOMParser().parseFromString(d.contents||'','text/xml');
   items=[...x.querySelectorAll('item')].map(i=>({title:i.querySelector('title')?.textContent||'',link:i.querySelector('link')?.textContent||'',description:i.querySelector('description')?.textContent||'',pubDate:i.querySelector('pubDate')?.textContent||''}))}catch{}}
- if(items.length){FCACHE[url]=items;try{sessionStorage.setItem(k,JSON.stringify(items))}catch{}}return items}
-async function bingWeb(q){const it=await feedItems(`https://www.bing.com/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict&setlang=en`);
+ if(items.length){FCACHE[url]=items;try{localStorage.setItem(k,JSON.stringify({at:Date.now(),items}))}catch{try{Object.keys(localStorage).filter(x=>x.startsWith('fc:')).forEach(x=>localStorage.removeItem(x))}catch{}}}return items}
+async function bingWeb(q){const u=f=>`https://www.bing.com/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict&setlang=en${f?'&first='+f:''}`;
+ const it=(await Promise.all(store.get('r2jkey','')?[feedItems(u(0)),feedItems(u(11)),feedItems(u(21))]:[feedItems(u(0))])).flat();
  const l=it.filter(x=>x.link&&!/bing\.com/.test(x.link)).map(x=>({t:x.title,u:x.link,d:(x.description||'').replace(/<[^>]+>/g,''),src:host(x.link)}));
  const bad=l.filter(x=>BADWEB.test(x.u+' '+x.t+' '+x.d)||ADULT.test(x.t+' '+x.d)).length;if(bad>l.length*0.25)return [];
  return l.filter(x=>!BADWEB.test(x.u+' '+x.t+' '+x.d)&&!ADULT.test(x.t+' '+x.d))}
@@ -1381,7 +1389,22 @@ async function wdFacts(qid){const e=(await jget(WAPI+`action=wbgetentities&ids=$
   kp.yt=vals('P2397').map(v=>v.value);const im=vals('P18')[0];if(im)kp.img=`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(im.value)}?width=600`;kp.human=human;return kp}
 async function wdSearch(q){const d=await jget(WAPI+`action=wbsearchentities&search=${encodeURIComponent(q)}&language=en&limit=5&type=item`,6000);
  return (d.search||[]).find(x=>relevant(x.label||'',q)&&!/disambiguation/i.test(x.description||''))||null}
-// links found anywhere → Google-style "Profiles"
+// ---- more different websites, no key needed
+const WD_SITES=[['P856',v=>v,'Official site'],['P345',v=>'https://www.imdb.com/'+(v.startsWith('nm')?'name':'title')+'/'+v,'IMDb'],['P1258',v=>'https://www.rottentomatoes.com/'+v,'Rotten Tomatoes'],['P1712',v=>'https://www.metacritic.com/'+v,'Metacritic'],['P1417',v=>'https://www.britannica.com/'+v,'Britannica'],
+ ['P1902',v=>'https://open.spotify.com/artist/'+v,'Spotify'],['P2850',v=>'https://music.apple.com/artist/'+v,'Apple Music'],['P1953',v=>'https://www.discogs.com/artist/'+v,'Discogs'],['P1728',v=>'https://www.allmusic.com/artist/'+v,'AllMusic'],['P3192',v=>'https://www.last.fm/music/'+v,'Last.fm'],['P434',v=>'https://musicbrainz.org/artist/'+v,'MusicBrainz'],
+ ['P6127',v=>'https://letterboxd.com/film/'+v,'Letterboxd'],['P4947',v=>'https://www.themoviedb.org/movie/'+v,'TMDB'],['P4983',v=>'https://www.themoviedb.org/tv/'+v,'TMDB'],['P1874',v=>'https://www.netflix.com/title/'+v,'Netflix'],['P1733',v=>'https://store.steampowered.com/app/'+v,'Steam'],
+ ['P6262',v=>{const [w,...pg]=v.split(':');return `https://${w}.fandom.com/wiki/${pg.join(':')}`},'Fandom'],['P4073',v=>`https://${v}.fandom.com`,'Fandom wiki'],['P3984',v=>'https://www.reddit.com/r/'+v,'Reddit community'],['P2037',v=>'https://github.com/'+v,'GitHub'],['P4264',v=>'https://www.linkedin.com/company/'+v,'LinkedIn'],
+ ['P5797',v=>'https://www.twitch.tv/'+v,'Twitch'],['P2002',v=>'https://x.com/'+v,'X'],['P2003',v=>'https://www.instagram.com/'+v,'Instagram'],['P7085',v=>'https://www.tiktok.com/@'+v,'TikTok'],['P2013',v=>'https://www.facebook.com/'+v,'Facebook'],['P2397',v=>'https://www.youtube.com/channel/'+v,'YouTube'],['P3134',v=>'https://www.tripadvisor.com/'+v,'Tripadvisor'],['P1581',v=>v,'Blog']];
+async function wdSites(qid,title){try{const e=(await jget(WAPI+`action=wbgetentities&ids=${qid}&props=claims&languages=en`,7000)).entities[qid];const C=e.claims||{};const out=[];
+ for(const [p,f,n] of WD_SITES){const v=(C[p]||[]).find(c=>c.mainsnak?.datavalue)?.mainsnak.datavalue.value;if(typeof v==='string')out.push({t:`${title} – ${n}`,u:f(v),d:n==='Official site'?'Official website':'',src:host(f(v))})}return out}catch{return[]}}
+async function bskyLinks(q){try{const d=await jget(`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&sort=top&limit=100&lang=en`,6000);const out=[];
+ for(const p of d.posts||[]){if(unsafePost(p))continue;const ex=p.embed?.external||p.embed?.media?.external;if(!ex||!ex.uri||!/^https?:/.test(ex.uri))continue;if(/bsky\.app|bsky\.social|youtu|tenor|giphy|klipy|gfycat|imgur/.test(ex.uri))continue;
+  const t=ex.title||'',dd=ex.description||'';if(!relevant(t+' '+dd,q)||BADWEB.test(ex.uri+' '+t)||ADULT.test(t+' '+dd))continue;out.push({t,u:ex.uri,d:dd,src:host(ex.uri),img:ex.thumb||null,lk:p.likeCount||0})}
+ return out.sort((a,b)=>b.lk-a.lk)}catch{return[]}}
+async function wikiRefs(title,q){try{const d=await jget(`https://en.wikipedia.org/w/api.php?action=query&prop=extlinks&titles=${encodeURIComponent(title)}&ellimit=200&format=json&origin=*`,7000);const pg=Object.values(d.query?.pages||{})[0];
+ const nice=u=>{try{const x=new URL(u);const last=decodeURIComponent(x.pathname.split('/').filter(Boolean).pop()||'').replace(/\.(html?|php|aspx?)$/,'').replace(/[-_+]+/g,' ').replace(/\b\d{5,}\b/g,'').trim();return last.length>6&&!/^\d+$/.test(last)?last.charAt(0).toUpperCase()+last.slice(1):x.hostname.replace(/^www\./,'')}catch{return u}};
+ return (pg?.extlinks||[]).map(x=>x['*']).filter(u=>/^https?:/.test(u)&&!/archive\.org|doi\.org|worldcat|jstor|books\.google|wikipedia|wikimedia|wikidata|isbn|pubmed|ncbi|semantic|bnf\.fr|viaf|loc\.gov|web\.archive/.test(u)&&!BADWEB.test(u)).map(u=>({t:nice(u),u,d:`Source cited on Wikipedia’s “${title}” page`,src:host(u)}))}catch{return[]}}
+// links found anywhere → Google-style "Profiles\"
 function profilesFrom(urls){const P=[[/youtube\.com\/(c\/|channel\/|@|user\/)/,'YouTube'],[/twitch\.tv\//,'Twitch'],[/(x|twitter)\.com\/[^/]+\/?$/,'X'],[/tiktok\.com\/@/,'TikTok'],[/instagram\.com\//,'Instagram'],[/facebook\.com\//,'Facebook'],[/roblox\.com\/users\//,'Roblox'],[/open\.spotify\.com\/artist/,'Spotify'],[/imdb\.com\/(name|title)\//,'IMDb']];
  const out=[],seen=new Set();for(const u of urls)for(const [re,n] of P)if(re.test(u)&&!seen.has(n)){seen.add(n);out.push({n,u})}return out}
 // ---- one entity lookup per search, shared by every tab
@@ -1395,7 +1418,7 @@ function entity(q){if(ENT[q])return ENT[q];
  const [kpW,fd,wd]=await Promise.all([kpWP,fandomFind(cq,web,pre).then(f=>f&&fandomPage(f)).catch(()=>null),wdP]);
  let kp=kpW;
  if(!kp&&(fd||wd)){kp={title:fd?.title||wd?.label||q,desc:wd?.description||'',text:fd?.text||web[0]?.d||'',wurl:fd?.url||'',wsrc:fd?'Fandom':'',img:fd?.img||'',rows:[],links:[]};
-  if(wd&&!kpW){try{const f=await wdFacts(wd.id);kp.rows=f.rows;kp.links=f.links;kp.yt=f.yt;if(!kp.img&&f.img)kp.img=f.img}catch{}}
+  if(wd&&!kpW){kp.qid=wd.id;try{const f=await wdFacts(wd.id);kp.rows=f.rows;kp.links=f.links;kp.yt=f.yt;if(!kp.img&&f.img)kp.img=f.img}catch{}}
   if(fd){const have=new Set(kp.rows.map(r=>r[0].toLowerCase()));fd.rows.forEach(r=>{if(kp.rows.length<9&&!have.has(r[0].toLowerCase()))kp.rows.push(r)})}
   if(!kp.desc&&fd){const st=fd.rows.find(r=>/occupation|style|type|genre/i.test(r[0]));kp.desc=st?st[1]:(fd.w==='youtube'?'YouTuber':'')}}
  if(kp){const have=new Set(kp.links.map(l=>l.n));profilesFrom([...web.map(r=>r.u),...(fd?.links||[])]).forEach(l=>{if(!have.has(l.n)){have.add(l.n);kp.links.push(l)}})}
@@ -1583,7 +1606,8 @@ async function runSearch(qs,force){
   if(D.AbstractURL&&!/wikipedia\.org/.test(D.AbstractURL))add({t:D.Heading||host(D.AbstractURL),u:D.AbstractURL,d:D.AbstractText||'',src:D.AbstractSource||host(D.AbstractURL)})}
  if(KP){KP.links.filter(l=>l.n==='Website').forEach(l=>add({t:KP.title+' – Official site',u:l.u,d:KP.desc,src:host(l.u)}));
   KP.links.filter(l=>l.n==='IMDb').forEach(l=>add({t:KP.title+' – IMDb',u:l.u,d:'Cast, crew, ratings and trivia',src:'imdb.com'}))}
- WEB.forEach(add);W.filter(w=>relevant(w.t,qs)||relevant(w.d.slice(0,120),qs)&&!WEB.length).forEach(add);
+ const perDom={};const add0=add;const addD=it=>{if(!it||!it.u)return;const h=host(it.u).replace(/^(www|m|en)\./,'');if((perDom[h]=(perDom[h]||0)+1)>2)return;add0(it)};
+ WEB.forEach(addD);W.filter(w=>relevant(w.t,qs)||relevant(w.d.slice(0,120),qs)&&!WEB.length).forEach(addD);
  const flat=[];(D?.RelatedTopics||[]).forEach(r=>{if(r.Topics)r.Topics.forEach(x=>flat.push(x));else flat.push(r)});
  flat.slice(0,4).forEach(r=>{if(r.FirstURL&&r.Text)add({t:r.Text.split(' - ')[0].slice(0,80),u:r.FirstURL,d:r.Text,src:'Related'})});
  const extra=[{t:`“${qs}” on YouTube`,u:`https://www.youtube.com/results?search_query=${encodeURIComponent(qs)}`,d:'Videos about this',src:'youtube.com'},
@@ -1591,6 +1615,11 @@ async function runSearch(qs,force){
   {t:`Search Google for “${qs}”`,u:`https://www.google.com/search?q=${encodeURIComponent(qs)}`,d:'Full web results',src:'google.com'}];
  const resHTML=it=>`<button class="res glass" data-u="${esc(it.u)}" data-t="${esc(it.t)}">${it.img?`<img class="thumb" src="${esc(it.img)}" alt="" onerror="this.remove()">`:''}<div class="rh"><img src="${esc(fav(it.u))}" alt="" onerror="this.style.visibility='hidden'">${esc(it.src||host(it.u))}</div><b>${esc(it.t)}</b>${it.d?`<p>${esc(it.d)}</p>`:''}</button>`;
  const all=[...items,...extra];$('resList').innerHTML=all.slice(0,3).map(resHTML).join('');$('resMore').innerHTML=all.slice(3).map(resHTML).join('');
+ // second wave: lots of different websites from other sources, added as they arrive
+ (async()=>{const qid=EN?.kp?.qid||null;const [bs,wds,refs]=await Promise.all([bskyLinks(cleanQ(qs)),qid?wdSites(qid,KP.title):[],KP&&!KP.wsrc?wikiRefs(KP.title,qs):[]]);if(my!==searchSeq)return;
+  const before=items.length;[...wds,...bs.slice(0,25),...refs.slice(0,25)].forEach(addD);const fresh=items.slice(before);if(!fresh.length)return;
+  const box=$('resMore');box.insertAdjacentHTML('afterbegin',fresh.map(resHTML).join(''));
+  if(!store.get('r2jkey','')&&!WEB.length)box.insertAdjacentHTML('beforeend',`<button class="seeall" id="boostAsk">Get more websites (free search boost) →</button>`)})();
  // overview
  const T=$('ovT'),Sp=$('ovSp'),Src=$('ovS');
  const srcChips=list=>list.slice(0,6).map(x=>`<button class="src glass" data-u="${esc(x.u)}" data-t="${esc(x.t)}"><img src="${esc(fav(x.u))}" alt="" onerror="this.style.display='none'"><span>${esc(x.t)}</span></button>`).join('');
@@ -1611,7 +1640,7 @@ async function runSearch(qs,force){
   T.innerHTML=md(g.text); Src.innerHTML=srcChips(g.srcs.length?g.srcs:items.slice(0,4)); Sp.classList.add('done')}
  catch(err){if(my!==searchSeq)return;await fallback();T.insertAdjacentHTML('beforeend',`<p class="ovk">AI overview unavailable: ${esc(err.message||'error')}</p>`)}
 }
-$('sres').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const u=b.dataset.u,t=b.dataset.t;open(u,t)});
+$('sres').addEventListener('click',e=>{if(e.target.closest('#boostAsk')){$('boostKey').value='';sheet('sAI');setTimeout(()=>$('boostCard').scrollIntoView({behavior:'smooth'}),300);return}const b=e.target.closest('[data-u]');if(!b)return;const u=b.dataset.u,t=b.dataset.t;open(u,t)});
 
 renderClock();setInterval(renderClock,15000);render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
