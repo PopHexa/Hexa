@@ -60,11 +60,34 @@ async function pins(q, bookmark) {
 // YouTube search (sort: relevance | popular | recent), endless with continuation tokens
 const YTSORT = { popular: 'CAM%3D', recent: 'CAI%3D' };
 async function yt(q, sort, cont) {
-  const body = { context: { client: { clientName: 'WEB', clientVersion: '2.20241201.00.00', hl: LANG.slice(0, 2), gl: LANG.slice(3) || 'US' } } };
-  if (cont) body.continuation = cont; else { body.query = q; if (YTSORT[sort]) body.params = decodeURIComponent(YTSORT[sort]); }
-  const r = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': DESK }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error('youtube ' + r.status);
-  const d = await r.json(); const out = []; let next = null;
+  // YouTube sometimes refuses cloud servers, so try several ways in turn
+  const hl = LANG.slice(0, 2), gl = LANG.slice(3) || 'US';
+  const ways = [
+    ['WEB', '2.20241201.00.00', DESK, 1],
+    ['MWEB', '2.20241201.01.00', UA, 2],
+    ['WEB_EMBEDDED_PLAYER', '1.20241201.00.00', DESK, 56],
+  ];
+  let d = null, why = '';
+  for (const [name, ver, ua, num] of ways) {
+    const body = { context: { client: { clientName: name, clientVersion: ver, hl, gl } } };
+    if (cont) body.continuation = cont; else { body.query = q; if (YTSORT[sort]) body.params = decodeURIComponent(YTSORT[sort]); }
+    try {
+      const r = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', { method: 'POST', body: JSON.stringify(body),
+        headers: { 'content-type': 'application/json', 'user-agent': ua, origin: 'https://www.youtube.com', referer: 'https://www.youtube.com/', 'x-youtube-client-name': String(num), 'x-youtube-client-version': ver, 'accept-language': hl + ',en;q=0.8', cookie: 'CONSENT=YES+1; SOCS=CAI' } });
+      if (r.ok) { d = await r.json(); break; } why += name + ' ' + r.status + '; ';
+    } catch (e) { why += name + ' ' + e.message + '; '; }
+  }
+  if (!d && !cont) {
+    // last try: the normal YouTube results page
+    try {
+      const r = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}${YTSORT[sort] ? '&sp=' + YTSORT[sort].replace('%3D', '%253D') : ''}&hl=${hl}&gl=${gl}`,
+        { headers: { 'user-agent': DESK, 'accept-language': hl + ',en;q=0.8', cookie: 'CONSENT=YES+1; SOCS=CAI' } });
+      const h = await r.text(); const m = h.match(/var ytInitialData = (\{.*?\});<\/script>/s) || h.match(/ytInitialData"\] = (\{.*?\});/s);
+      if (m) d = JSON.parse(m[1]); else why += 'page ' + r.status;
+    } catch (e) { why += 'page ' + e.message; }
+  }
+  if (!d) throw new Error('youtube blocked: ' + why);
+  const out = []; let next = null;
   const txt = o => o ? (o.simpleText || (o.runs || []).map(x => x.text).join('')) : '';
   const walk = o => {
     if (Array.isArray(o)) { o.forEach(walk); return; }
