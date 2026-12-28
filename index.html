@@ -604,6 +604,62 @@ async function gemini(q,key){
    const srcs=(c?.groundingMetadata?.groundingChunks||[]).map(g=>g.web).filter(Boolean).map(w=>({t:w.title||w.uri,u:w.uri}));
    return {text,srcs}}catch(e){if(model==='gemini-2.5-flash')throw e}}
  throw new Error('No model available')}
+/* ---------- Quick answers (no key needed) ---------- */
+const QW=/^(what|who|whom|where|when|why|how|which)('s| is| are| was| were| do| does| did| can| to)?\s+(is |are |was |a |an |the )?/i;
+function cleanQ(q){return q.replace(/\?+$/,'').replace(QW,'').replace(/^(tell me about|define|meaning of|explain)\s+/i,'').replace(/\s+(meaning|definition|wiki|wikipedia)$/i,'').trim()||q}
+const WMO={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Cloudy',45:'Fog',48:'Fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Heavy showers',85:'Snow showers',86:'Snow showers',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'};
+const big=(v,sub)=>`<div style="font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin:2px 0 6px">${v}</div>${sub?`<p style="color:var(--sub);margin:0 0 6px">${sub}</p>`:''}`;
+function calc(q){
+ let e=q.replace(/^(what('s| is)|calculate|calc)\s+/i,'').replace(/\?$/,'').replace(/×|x(?=\s*[\d(])/g,'*').replace(/÷/g,'/').replace(/\^/g,'**').replace(/,/g,'').trim();
+ const pct=e.match(/^([\d.]+)\s*%\s*of\s*([\d.]+)$/i); if(pct)return {e:`${pct[1]}% of ${pct[2]}`,v:(+pct[1])*(+pct[2])/100};
+ if(!/^[\d\s+\-*/().%]+$/.test(e)||!/\d/.test(e)||!/[+\-*/%]/.test(e.replace(/^-/,'')))return null;
+ e=e.replace(/(\d+(\.\d+)?)%/g,'($1/100)');
+ try{const v=Function(`"use strict";return (${e})`)();return Number.isFinite(v)?{e:q,v}:null}catch{return null}}
+const fmt=n=>Math.abs(n)>=1e15||(Math.abs(n)<1e-6&&n!==0)?n.toExponential(6):(+n.toFixed(10)).toLocaleString(undefined,{maximumFractionDigits:10});
+async function weather(q){
+ const m=q.match(/^(?:weather|forecast|temperature|temp)(?:\s+(?:in|for|at))?\s*(.*)$/i)||q.match(/^(.*?)\s+(?:weather|forecast|temperature)(?:\s+today|\s+tomorrow)?$/i);
+ if(!m)return null; let place=(m[1]||'').replace(/\b(today|tomorrow|now)\b/ig,'').trim();
+ let lat,lon,name;
+ if(place){const g=await jget(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(place)}&count=1&language=en`).catch(()=>null);const r=g&&g.results&&g.results[0];if(!r)return null;lat=r.latitude;lon=r.longitude;name=[r.name,r.admin1,r.country].filter(Boolean).join(', ')}
+ else{const pos=await new Promise(res=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>res(p),()=>res(null),{timeout:6000}):res(null));if(!pos)return {html:'<p>Type a city, like <b>weather Montreal</b>.</p>'};lat=pos.coords.latitude;lon=pos.coords.longitude;name='Your location'}
+ const w=await jget(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4`).catch(()=>null);
+ if(!w)return null; const c=w.current,d=w.daily;
+ const days=d.time.map((t,i)=>`<li><b>${i===0?'Today':new Date(t+'T12:00').toLocaleDateString(undefined,{weekday:'long'})}</b>: ${WMO[d.weather_code[i]]||''}, ${Math.round(d.temperature_2m_min[i])}° to ${Math.round(d.temperature_2m_max[i])}°</li>`).join('');
+ return {html:big(`${Math.round(c.temperature_2m)}°C`,`${esc(name)} · ${WMO[c.weather_code]||''} · feels like ${Math.round(c.apparent_temperature)}° · wind ${Math.round(c.wind_speed_10m)} km/h`)+`<ul>${days}</ul>`,from:[{t:'Open-Meteo',u:'https://open-meteo.com'}]}}
+async function define(q){
+ const m=q.match(/^(?:define|definition of|meaning of|what does)\s+([a-z'-]+)(?:\s+mean)?\??$/i)||q.match(/^([a-z'-]+)\s+(?:meaning|definition)$/i);
+ if(!m)return null; const w=m[1];
+ const d=await jget(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w)}`).catch(()=>null); if(!Array.isArray(d)||!d[0])return null;
+ const e=d[0], ph=e.phonetic||(e.phonetics||[]).map(p=>p.text).find(Boolean)||'';
+ const items=(e.meanings||[]).slice(0,3).map(mn=>`<li><i>${esc(mn.partOfSpeech)}</i>: ${esc(mn.definitions[0].definition)}${mn.definitions[0].example?` <span style="color:var(--sub)">“${esc(mn.definitions[0].example)}”</span>`:''}</li>`).join('');
+ return {html:big(esc(e.word),esc(ph))+`<ul>${items}</ul>`,from:[{t:'Dictionary',u:`https://en.wiktionary.org/wiki/${encodeURIComponent(w)}`}]}}
+function timeAns(q){
+ if(/^(what('s| is) the )?(time|date|day)( is it)?( today| now)?\??$/i.test(q)){const d=new Date();return {html:big(d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}),d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}))}}
+ return null}
+function sentences(t){return (t.match(/[^.!?]+(?:[.!?](?!\d)|$)+/g)||[t]).map(x=>x.trim()).filter(x=>x.length>2)}
+async function quickAnswer(qs,W,D){
+ const c=calc(qs); if(c)return {html:big(fmt(c.v),esc(c.e)+' =')};
+ const t=timeAns(qs); if(t)return t;
+ try{const w=await weather(qs); if(w)return w}catch{}
+ try{const df=await define(qs); if(df)return df}catch{}
+ if(D&&D.Answer&&typeof D.Answer==='string')return {html:big(esc(D.Answer)),from:D.AbstractURL?[{t:host(D.AbstractURL),u:D.AbstractURL}]:[]};
+ // Wikipedia-based overview: lead sentence + key facts as bullets + related
+ const picks=W.slice(0,2); const sums=(await Promise.all(picks.map(p=>wikiSummary(p.t)))).filter(x=>x&&x.extract&&x.type!=='disambiguation');
+ const main=sums[0]; let html='',from=[];
+ if(main){
+  const ss=sentences(main.extract); const lead=ss.slice(0,2).join(' '); const facts=ss.slice(2,6);
+  const img=main.thumbnail&&main.thumbnail.source;
+  html+=(img?`<img src="${esc(img)}" alt="" onerror="this.remove()" style="float:right;width:84px;height:84px;object-fit:cover;border-radius:16px;margin:2px 0 8px 12px">`:'')
+   +`<p>${main.description?`<b>${esc(main.title)}</b> <span style="color:var(--sub)">· ${esc(main.description)}</span><br>`:''}${esc(lead)}</p>`;
+  if(facts.length)html+=`<ul>${facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`;
+  from.push({t:'Wikipedia',u:main.content_urls?.mobile?.page||picks[0].u});
+  const rel=sums[1]; if(rel&&rel.title!==main.title)html+=`<p style="color:var(--sub);font-size:14px;clear:both">Related: <b style="color:#fff">${esc(rel.title)}</b>, ${esc(sentences(rel.extract)[0]||'')}</p>`;
+ }
+ if(D&&D.AbstractText&&(!main||!/wikipedia/i.test(D.AbstractSource||''))){html+=`<p>${esc(D.AbstractText)}</p>`;if(D.AbstractURL)from.push({t:D.AbstractSource||host(D.AbstractURL),u:D.AbstractURL})}
+ if(D&&D.Definition){html+=`<p><b>Definition:</b> ${esc(D.Definition)}</p>`}
+ if(!html)html='<p>No quick answer for this one. Check the websites below.</p>';
+ return {html,from}}
+
 let searchSeq=0;
 async function runSearch(qs,force){
  const my=++searchSeq;
@@ -612,10 +668,10 @@ async function runSearch(qs,force){
  $('view').classList.add('on');
  const key=getKey();
  R.innerHTML=`<h1>${esc(qs)}</h1>
-  <div class="ov glass"><div class="ovh"><div class="sp" id="ovSp"></div>${key?'AI Overview':'Quick answer'}</div><div class="ovt" id="ovT"><div class="sk" style="width:95%"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div><div class="srcs" id="ovS"></div>${key?'':`<div class="ovk">Want real AI answers? <button id="ovOn">Turn on AI overview</button></div>`}</div>
+  <div class="ov glass"><div class="ovh"><div class="sp" id="ovSp"></div>${key?'AI Overview':'Quick answer'}</div><div class="ovt" id="ovT"><div class="sk" style="width:95%"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div><div class="srcs" id="ovS"></div></div>
   <div class="lbl">Websites</div><div id="resList"><div class="res glass"><div class="sk" style="width:60%"></div><div class="sk"></div></div><div class="res glass"><div class="sk" style="width:50%"></div><div class="sk"></div></div></div>`;
  $('ovOn')?.addEventListener('click',()=>{$('aiKey').value='';sheet('sAI')});
- const [W,D]=await Promise.all([wiki(qs),ddg(qs)]);
+ const [W,D]=await Promise.all([wiki(cleanQ(qs)),ddg(qs)]);
  if(my!==searchSeq)return;
  // websites
  const seen=new Set(),items=[];
@@ -633,10 +689,9 @@ async function runSearch(qs,force){
  // overview
  const T=$('ovT'),Sp=$('ovSp'),Src=$('ovS');
  const srcChips=list=>list.slice(0,6).map(x=>`<button class="src glass" data-u="${esc(x.u)}" data-t="${esc(x.t)}"><img src="${esc(fav(x.u))}" alt="" onerror="this.style.display='none'"><span>${esc(x.t)}</span></button>`).join('');
- const fallback=async()=>{let txt=D&&D.AbstractText,from=D&&D.AbstractURL?[{t:D.AbstractSource||host(D.AbstractURL),u:D.AbstractURL}]:[];
-  if(!txt&&W[0]){const sm=await wikiSummary(W[0].t);if(sm&&sm.extract){txt=sm.extract;from=[{t:'Wikipedia',u:W[0].u}]}}
-  if(my!==searchSeq)return;
-  T.innerHTML=txt?md(txt):`<p>No quick answer for this one. Check the websites below.</p>`;Src.innerHTML=srcChips(from);Sp.classList.add('done')};
+ const fallback=async()=>{
+  const qa=await quickAnswer(qs,W,D); if(my!==searchSeq)return;
+  T.innerHTML=qa.html; Src.innerHTML=srcChips(qa.from||[]); Sp.classList.add('done')};
  if(!key){await fallback();return}
  try{const g=await gemini(qs,key); if(my!==searchSeq)return;
   if(!g.text)throw new Error('Empty answer');
