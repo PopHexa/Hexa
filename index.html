@@ -337,15 +337,20 @@ function open(u,title){
 function openExternal(u){const a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove();}
 /* sites that refuse to be shown inside other apps -> Safari sheet */
 const BLOCKED=/(^|\.)(youtube|youtu|tiktok|instagram|roblox|facebook|fb|messenger|x|twitter|reddit|discord|netflix|spotify|snapchat|pinterest|amazon|twitch|github|linkedin|whatsapp|apple|icloud|microsoft|live|outlook|openai|chatgpt|fortnite|epicgames|paypal)\.|^mail\.google\.|^accounts\.google\./i;
-function inApp(u){try{const h=new URL(u).hostname.replace(/^www\./,'');return !BLOCKED.test(h)}catch{return false}}
+function ytId(u){try{const x=new URL(u),h=x.hostname.replace(/^(www|m|music)\./,'');
+ if(h==='youtu.be')return x.pathname.slice(1,12)||null;
+ if(h==='youtube.com'||h==='youtube-nocookie.com'){if(x.searchParams.get('v'))return x.searchParams.get('v');const m=x.pathname.match(/^\/(shorts|embed|live|v)\/([\w-]{11})/);if(m)return m[2]}
+ return null}catch{return null}}
+function inApp(u){if(ytId(u))return true;try{const h=new URL(u).hostname.replace(/^www\./,'');return !BLOCKED.test(h)}catch{return false}}
 function frameURL(u){
+ const id=ytId(u); if(id) return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`;
  try{const x=new URL(u);
   if(/(^|\.)google\.[a-z.]+$/.test(x.hostname)){ if(x.pathname==='/'||x.pathname==='')x.pathname='/webhp'; x.searchParams.set('igu','1'); }
   return x.toString()}catch{return u}
 }
 let viewURL=null;
 function viewPage(u){
- viewURL=u; $('vHostT').textContent=host(u);
+ viewURL=u; $('vHostT').textContent=ytId(u)?'YouTube':host(u);
  const L=$('vLoad'); L.style.transition='none';L.style.opacity=1;L.style.width='0';void L.offsetWidth;L.style.transition='';L.style.width='80%';
  $('frame').src=frameURL(u); $('view').classList.add('on');
 }
