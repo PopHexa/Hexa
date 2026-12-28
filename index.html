@@ -1378,15 +1378,15 @@ function wdTime(v){if(!v||!v.time)return null;const m=v.time.match(/^([+-])(\d+)
  const txt=v.precision>=11&&mo&&d?`${M[mo-1]} ${d}, ${y}`:v.precision===10&&mo?`${M[mo-1]} ${y}`:String(y);return {y,mo,d,txt,date:new Date(Date.UTC(y,(mo||1)-1,d||1))}}
 const ageAt=(a,b)=>{let n=b.getUTCFullYear()-a.getUTCFullYear();if(b.getUTCMonth()<a.getUTCMonth()||(b.getUTCMonth()===a.getUTCMonth()&&b.getUTCDate()<a.getUTCDate()))n--;return n};
 // ---- your own Orbit server (Cloudflare Worker) — real Bing images, videos & web
-const SRV=()=>store.get('srv','');
+const SRV=()=>store.get('srv','');const LANGP='&lang='+encodeURIComponent((navigator.language||'en-US').replace('_','-'));
 const SCACHE={};
 async function srvGet(type,q,first=0){const u=SRV();if(!u)return [];const k=type+'|'+q+'|'+first;if(SCACHE[k])return SCACHE[k];
- try{const d=await jget(`${u}/?type=${type}&q=${encodeURIComponent(q)}&first=${first}`,10000);return SCACHE[k]=(d.results||[])}catch{return []}}
+ try{const d=await jget(`${u}/?type=${type}&q=${encodeURIComponent(q)}&first=${first}${LANGP}`,10000);return SCACHE[k]=(d.results||[])}catch{return []}}
 const safeR=x=>!BADWEB.test((x.u||'')+' '+(x.f||'')+' '+(x.title||x.t||''))&&!ADULT.test((x.title||x.t||'')+' '+(x.d||''));
 const durS=t=>{const p=String(t||'').split(':').map(Number);return p.some(isNaN)?0:p.reduce((a,b)=>a*60+b,0)};
 // Pinterest: newer server has type=pins; older one: Bing images of Pinterest
 async function srvPins(q,st){const u=SRV();if(!u||st.pinDone)return [];let r=[];
- if(!st.pinOld){try{const d=await jget(`${u}/?type=pins&q=${encodeURIComponent(q)}${st.pinBm?'&bookmark='+encodeURIComponent(st.pinBm):''}`,12000);r=d.results||[];st.pinBm=d.next||null;if(!st.pinBm)st.pinDone=1}catch{st.pinOld=1}}
+ if(!st.pinOld){try{const d=await jget(`${u}/?type=pins&q=${encodeURIComponent(q)}${st.pinBm?'&bookmark='+encodeURIComponent(st.pinBm):''}${LANGP}`,15000);r=d.results||[];st.pinBm=d.next||null;if(!st.pinBm)st.pinDone=1}catch{st.pinOld=1}}
  if(st.pinOld){const V=['pinterest','pinterest aesthetic','pinterest wallpaper','pinterest ideas','pinterest photography'];st.pinF=st.pinF||0;const k=st.pinF%V.length,pg=Math.floor(st.pinF/V.length);
   r=(await srvGet('images',q+' '+V[k],pg*35)).filter(i=>/pinimg\.com/.test(i.f)).map(i=>({...i,src:'Pinterest'}));st.pinF++;if(st.pinF>V.length*6)st.pinDone=1}
  return r.filter(safeR)}
@@ -1394,7 +1394,7 @@ async function srvPins(q,st){const u=SRV();if(!u||st.pinDone)return [];let r=[];
 const shortV=v=>v.replace(/ views?$/,'').replace(/^([\d,]+)$/,m=>fmtN(+m.replace(/,/g,'')))+' views';
 const ytMap=v=>({id:v.id,title:v.title,th:`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,u:`https://www.youtube.com/watch?v=${v.id}`,yt:true,dur:durS(v.dur),by:v.ch,meta:[v.views?shortV(v.views):'',v.ago].filter(Boolean).join(' · '),short:!!v.short||durS(v.dur)>0&&durS(v.dur)<=60,chId:v.chId});
 async function ytSrv(q,sort,cont){const u=SRV();if(!u)return null;const k='yt|'+q+'|'+sort+'|'+(cont||'');if(SCACHE[k])return SCACHE[k];
- try{const d=await jget(`${u}/?type=yt&q=${encodeURIComponent(q)}&sort=${sort||''}${cont?'&cont='+encodeURIComponent(cont):''}`,12000);if(!d.ok)return null;
+ try{const d=await jget(`${u}/?type=yt&q=${encodeURIComponent(q)}&sort=${sort||''}${cont?'&cont='+encodeURIComponent(cont):''}${LANGP}`,12000);if(!d.ok)return null;
   return SCACHE[k]={list:(d.results||[]).map(ytMap).filter(v=>safeR({title:v.title,u:v.u})),next:d.next||null}}catch{return null}}
 async function srvVideos(q){const y=await ytSrv(q,'');if(y&&y.list.length)return y.list;return (await srvGet('videos',q)).filter(safeR).map(v=>({id:v.yt||v.u,title:v.title,th:v.th,u:v.u,yt:!!v.yt,dur:durS(v.dur),by:v.yt?'':host(v.u),ts:0}))}
 // ---- whole-web results (Bing RSS through rss2json), strictly filtered
@@ -1417,7 +1417,10 @@ function fandomPick(q,web){const c=[];const ql=q.toLowerCase();web.forEach((r,i)
   if(!relevant(bare,q))return;c.push({w:m[1],t,sc:(bare.toLowerCase()===ql?3:0)+(t===bare?2:0)+(m[1]==='youtube'?2:0)-i*0.1})});c.sort((a,b)=>b.sc-a.sc);return c[0]||null}
 async function fandomFind(q,web,pre){let f=fandomPick(q,web);if(f)return f;
  const r=pre?await pre:await Promise.all(FANDOMS.map(w=>jget(`https://${w}.fandom.com/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&format=json&origin=*`,6000).then(d=>({w,t:d.query?.search?.[0]?.title})).catch(()=>({}))));
- const ql=q.toLowerCase();return r.find(x=>x.t&&x.t.toLowerCase()===ql)||null}
+ const ql=q.toLowerCase();const hit=r.find(x=>x.t&&x.t.toLowerCase()===ql);if(!hit)return null;
+ // a common word can match some random game wiki page (e.g. "caca" → a GTA brand): only trust it if the web results are about that wiki's topic
+ if(web.length>=5&&hit.w!=='youtube'){const blob=web.map(x=>(x.u||'')+' '+(x.t||'')+' '+(x.d||'')).join(' ').toLowerCase();const topic=hit.w.replace(/-/g,' ');if(!blob.includes(topic)&&!blob.includes(hit.w+'.fandom'))return null}
+ return hit}
 async function fandomPage(f){const d=await jget(`https://${f.w}.fandom.com/api.php?action=parse&page=${encodeURIComponent(f.t)}&prop=text&redirects=1&disablelimitreport=1&format=json&origin=*`,9000);
  const html=d.parse?.text?.['*']||'';const doc=new DOMParser().parseFromString(html,'text/html');doc.querySelectorAll('sup,.reference,style,script').forEach(x=>x.remove());
  const rows=[],seenL=new Set();const SKIP=/^(handle|schedule|status|other media|pronouns|videos|style|channel|current|previous|twitter.*|x|facebook|instagram.*|tiktok|twitch|threads|website|discord|subreddit)$/i;
@@ -1730,6 +1733,9 @@ async function runSearch(qs,force){
     if(my!==searchSeq)return; Src.innerHTML=srcChips(qa.from||[]); Sp.classList.add('done'); return}
    catch(e){if(my!==searchSeq)return}
   }
+  if(!qa.found&&!qa.special){const pts=[],fr=[],seenD=new Set();for(const it of items){const d=(it.d||'').replace(/\s+/g,' ').trim();if(d.length<40||/youtube\.com|youtu\.be|tiktok\.com/.test(it.u||'')||seenD.has(d.slice(0,60))||/^(Videos about this|What people are saying|Full web results)/.test(d))continue;seenD.add(d.slice(0,60));
+    const ss=sentences(d).filter(x=>x.length>25&&!/[.…]{3}$|…$/.test(x)).slice(0,2).join(' ')||d.slice(0,220);pts.push(`<li>${esc(ss)} <span class="ovk" style="display:inline">— ${esc(it.src||host(it.u))}</span></li>`);fr.push({t:it.src||host(it.u),u:it.u});if(pts.length>=5)break}
+   if(pts.length){qa.html=`<p>Here’s what the top websites say about <b>${esc(qs)}</b>:</p><ul>${pts.join('')}</ul>`;qa.from=fr}}
   T.innerHTML=qa.html; Src.innerHTML=srcChips(qa.from||[]); Sp.classList.add('done')};
  if(KP&&!key&&!laiOn()){const h=$('sres').querySelector('.ovh');if(h)h.lastChild.textContent='Overview';await fallback(true);return}
  if(!key){await fallback();return}

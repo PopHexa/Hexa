@@ -9,8 +9,10 @@ const HEAD = { 'user-agent': UA, 'accept-language': 'en-US,en;q=0.9', cookie: 'S
 const unesc = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const strip = s => unesc((s || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '')).trim();
 
+let LANG = 'en-US';
+const mkt = () => `&setlang=${LANG.slice(0, 2)}&mkt=${LANG}&cc=${LANG.slice(3) || 'US'}`;
 async function get(url) {
-  const r = await fetch(url, { headers: HEAD, cf: { cacheTtl: 3600, cacheEverything: true } });
+  const r = await fetch(url + (url.includes('format=rss') ? `&setlang=${LANG.slice(0, 2)}` : url.includes('bing.com') ? mkt() : ''), { headers: { ...HEAD, 'accept-language': LANG + ',' + LANG.slice(0, 2) + ';q=0.9,en;q=0.8' }, cf: { cacheTtl: 3600, cacheEverything: true } });
   if (!r.ok) throw new Error('bing ' + r.status);
   return r.text();
 }
@@ -58,7 +60,7 @@ async function pins(q, bookmark) {
 // YouTube search (sort: relevance | popular | recent), endless with continuation tokens
 const YTSORT = { popular: 'CAM%3D', recent: 'CAI%3D' };
 async function yt(q, sort, cont) {
-  const body = { context: { client: { clientName: 'WEB', clientVersion: '2.20241201.00.00', hl: 'en', gl: 'US' } } };
+  const body = { context: { client: { clientName: 'WEB', clientVersion: '2.20241201.00.00', hl: LANG.slice(0, 2), gl: LANG.slice(3) || 'US' } } };
   if (cont) body.continuation = cont; else { body.query = q; if (YTSORT[sort]) body.params = decodeURIComponent(YTSORT[sort]); }
   const r = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': DESK }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error('youtube ' + r.status);
@@ -103,7 +105,7 @@ async function videos(q, first) {
 async function web(q, pages) {
   const all = [];
   for (let p = 0; p < pages; p++) {
-    const x = await get(`https://www.bing.com/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict&setlang=en&first=${p * 10 + 1}`);
+    const x = await get(`https://www.bing.com/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict&first=${p * 10 + 1}`);
     for (const it of x.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
       const g = tag => strip((it[1].match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`)) || [])[1] || '');
       const link = g('link');
@@ -122,6 +124,8 @@ export default {
     const u = new URL(req.url);
     const q = (u.searchParams.get('q') || '').slice(0, 200);
     const type = u.searchParams.get('type') || 'ping';
+    const lg = (u.searchParams.get('lang') || 'en-US').match(/^([a-z]{2})(?:-([A-Za-z]{2}))?$/);
+    LANG = lg ? lg[1] + '-' + (lg[2] || (lg[1] === 'en' ? 'US' : lg[1])).toUpperCase() : 'en-US';
     const first = Math.max(0, Math.min(1000, +u.searchParams.get('first') || 0));
     try {
       if (type === 'ping') return new Response(JSON.stringify({ ok: true, orbit: 1 }), { headers: cors });
