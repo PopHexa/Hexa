@@ -122,6 +122,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 #vHost{flex:1;height:42px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 14px}
 #vHost svg{width:14px;height:14px;flex:none;opacity:.7}
 #vLoad{position:absolute;left:0;top:calc(env(safe-area-inset-top) + 56px);height:2px;width:0;background:var(--accent);transition:width 2s var(--soft),opacity .3s;border-radius:2px}
+#vHostT{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rq{display:flex;align-items:center;gap:10px;width:100%;height:50px;border-radius:999px;padding:0 18px;margin:4px 0 16px;font-size:18px;font-weight:600;color:#fff;text-align:left}.rq svg{width:19px;height:19px;flex:none;opacity:.7}.rq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sugg .qh{display:flex;align-items:center}#sugg .qx{width:34px;height:34px;color:var(--sub);font-size:15px;flex:none}
 .qhh{display:flex;justify-content:space-between;padding:8px 14px 4px;font-size:13px;font-weight:700;color:var(--sub)}.qhh button{color:#6cb4ff;font-size:13px;font-weight:700}
@@ -243,7 +244,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .src span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ovk{margin-top:10px;font-size:13px;color:var(--sub)}
 .ovk button{color:var(--accent);font-weight:700}
-.stabs{display:flex;gap:2px;overflow-x:auto;margin:-6px -16px 12px;padding:0 12px;border-bottom:.5px solid rgba(255,255,255,.14);scrollbar-width:none}.stabs::-webkit-scrollbar{display:none}
+.stabs{display:flex;gap:2px;overflow-x:auto;margin:-4px -16px 12px;padding:0 12px;border-bottom:.5px solid rgba(255,255,255,.14);scrollbar-width:none}.stabs::-webkit-scrollbar{display:none}
 .stabs button{flex:none;padding:10px 10px 0;font-size:14.5px;font-weight:600;color:#9aa0a6;display:flex;flex-direction:column;align-items:center;gap:9px}.stabs button::after{content:"";height:3px;width:100%;border-radius:3px 3px 0 0;background:transparent}.stabs button.on{color:#fff}.stabs button.on::after{background:#8ab4f8}
 .stload{padding:40px 10px;text-align:center;color:var(--sub)}
 .igrid{columns:2;column-gap:8px}.ig{display:block;width:100%;break-inside:avoid;margin-bottom:12px;text-align:left;color:#fff}.ig img{width:100%;border-radius:14px;display:block;background:#1a1a1c;min-height:60px}.ig small{display:block;font-size:12px;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e8eaed}.ig em{font-style:normal;font-size:11px;color:#9aa0a6}
@@ -555,7 +556,7 @@ let viewURL=null;
 function viewPage(u){
  closeNews();
  $('sres').hidden=true; $('frame').hidden=false;
- viewURL=u; $('vHostT').textContent=ytId(u)?'YouTube':host(u);
+ viewURL=u; $('vHost').classList.remove('srch');$('vHost').querySelector('svg').innerHTML='<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'; $('vHostT').textContent=ytId(u)?'YouTube':host(u);
  const L=$('vLoad'); L.style.transition='none';L.style.opacity=1;L.style.width='0';void L.offsetWidth;L.style.transition='';L.style.width='80%';
  $('frame').src=frameURL(u); $('view').classList.add('on');
 }
@@ -1338,17 +1339,16 @@ document.addEventListener('click',e=>{const O=e.target.closest('#tOther');if(!O)
  const g=e.target.closest('[data-go]');if(g)open(g.dataset.go)});
 async function runSearch(qs,force){
  const my=++searchSeq; learn(qs,1);
- viewURL='orbit:'+encodeURIComponent(qs); $('vHostT').textContent='Orbit Search';
+ viewURL='orbit:'+encodeURIComponent(qs); $('vHostT').textContent=qs;$('vHost').classList.add('srch');$('vHost').querySelector('svg').innerHTML='<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>';
  $('frame').hidden=true; $('frame').src='about:blank'; const R=$('sres'); R.hidden=false; R.scrollTop=0;
  $('view').classList.add('on');
  const key=getKey();
- R.innerHTML=`<button class="rq glass tap" id="rq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>${esc(qs)}</span></button>
-  <div class="stabs" id="stabs">${STABS.map(([k,l],i)=>`<button data-st="${k}" class="${i?'':'on'}">${l}</button>`).join('')}</div>
+ R.innerHTML=`<div class="stabs" id="stabs">${STABS.map(([k,l],i)=>`<button data-st="${k}" class="${i?'':'on'}">${l}</button>`).join('')}</div>
   <div id="tOther" hidden></div><div id="tAll">
   <div class="ov glass"><div class="ovh"><div class="sp" id="ovSp"></div>${key||laiOn()?'AI Overview':'Quick answer'}</div><div class="ovt" id="ovT"><div class="sk" style="width:95%"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div><div class="srcs" id="ovS"></div></div>
   <div class="lbl">Websites</div><div id="resList"><div class="res glass"><div class="sk" style="width:60%"></div><div class="sk"></div></div><div class="res glass"><div class="sk" style="width:50%"></div><div class="sk"></div></div></div></div>`;
  $('stabs').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;buzz();$('stabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const T=$('stabs');T.scrollTo({left:b.offsetLeft-T.clientWidth/2+b.offsetWidth/2,behavior:'smooth'});showSTab(b.dataset.st,qs)};
- $('rq').onclick=()=>{openSearch();q.value=qs;suggest();setTimeout(()=>q.select(),30)};
+ 
  $('ovOn')?.addEventListener('click',()=>{$('aiKey').value='';sheet('sAI')});
  const [W,D]=await Promise.all([wiki(cleanQ(qs)),ddg(qs)]);
  if(my!==searchSeq)return;
