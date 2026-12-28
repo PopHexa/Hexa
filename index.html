@@ -165,7 +165,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .who2{margin:6px 12px 10px;border-radius:20px;padding:12px 4px 4px}.who2 h4{margin:0 12px 6px;font-size:17px;display:flex;justify-content:space-between}.who2 h4 button{color:var(--sub);font-size:15px}
 .wrow{display:flex;align-items:center;gap:11px;padding:10px 12px}.wrow .av{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;background:#111;display:grid;place-items:center;font-weight:800}.wrow .av img{width:100%;height:100%;object-fit:cover}
 .wrow .who{flex:1;min-width:0}.wrow .who b{display:block;font-size:15px}.wrow .who small{display:block;color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#newPill{position:sticky;top:8px;z-index:2;margin:0 auto 6px;display:none;width:max-content;padding:9px 16px;border-radius:999px;background:#1d9bf0;color:#fff;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.5)}#newPill.on{display:block;animation:pop .5s var(--spring)}
+#newPill{position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:6;cursor:pointer;pointer-events:auto;margin:0 auto 6px;display:none;width:max-content;padding:9px 16px;border-radius:999px;background:#1d9bf0;color:#fff;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.5)}#newPill.on{display:block;animation:pop .5s var(--spring)}
 #nList.ld{opacity:.45;transition:opacity .2s}
 .acc{display:flex;gap:14px;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none}.acc::-webkit-scrollbar{display:none}
 .acc button{flex:none;width:66px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;font-size:12px;font-weight:600}
@@ -211,7 +211,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .lc{display:block;border-radius:16px;overflow:hidden;border:.5px solid rgba(255,255,255,.2);margin-bottom:10px;color:#fff;text-decoration:none}
 .lc img{width:100%;aspect-ratio:1.91;object-fit:cover;display:block}.lc div{padding:8px 12px}.lc small{display:block;color:#71767b;font-size:13px}.lc b{font-weight:500;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .qt{border:.5px solid rgba(255,255,255,.25);border-radius:16px;padding:10px 12px;margin-bottom:10px}.qn{display:flex;gap:5px;align-items:center;font-size:14px;white-space:nowrap;overflow:hidden}.qn img{width:20px;height:20px;border-radius:50%}.qn span{color:#71767b;overflow:hidden;text-overflow:ellipsis}.qx{font-size:14.5px;line-height:1.35;margin-top:3px;white-space:pre-line}.qi{width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-top:8px}
-.tw .ft.x{color:#71767b;margin-bottom:6px}.tw .ft.x svg{width:18px;height:18px}
+.tw .ft.x{color:#71767b;margin-bottom:6px}.tw .ft.x svg,.pd .ft svg{width:19px;height:19px;stroke-width:1.7;fill:none}.ft .lk.on{color:#f91880!important}.ft .lk.on svg{fill:#f91880!important;stroke:#f91880!important}.ft .bm.on svg{fill:#1d9bf0!important;stroke:#1d9bf0!important}
 .xtabs{display:flex;border-bottom:.5px solid rgba(255,255,255,.16);margin:0 0 0}.xtabs button{flex:1;padding:14px 0 0;font-size:15px;font-weight:600;color:#71767b;display:flex;flex-direction:column;align-items:center;gap:12px}.xtabs button::after{content:"";height:4px;width:56px;border-radius:4px;background:transparent}.xtabs button.on{color:#fff;font-weight:800}.xtabs button.on::after{background:#1d9bf0}
 .tw .ft.x{justify-content:space-between;gap:0;padding-right:10px}.tw .ft.x button{min-width:44px;font-size:13px}.tw .ft.x i{font-style:normal;min-width:1ch}
 .tw .nm .tag{flex:none}.tw .nm span{margin-left:2px}
@@ -950,11 +950,11 @@ const cap=t=>t.replace(/\b\w/g,c=>c.toUpperCase());
 function renderChips(){$('nChips').innerHTML=['for you',...topics()].map(t=>`<button class="glass tap ${t===nTab?'on':''}" data-t="${esc(t)}">${t==='for you'?'For You':t==='trending'?'🔥 Trending':esc(t.startsWith('@')?t:cap(t))}</button>`).join('')}
 const cnt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.0','')+'M':v>=1e3?(v/1e3).toFixed(1).replace('.0','')+'K':v>0?String(v):'';
 const ftHTML=it=>{const liked=LIKES.includes(it.id),n=it.n||{};const lk=(n.likes??n.upvotes??0)+(liked?1:0);
- return `<div class="ft x"><button data-open-post="${esc(it.id)}" aria-label="Replies"><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3.5 5.8L4 19l1.1-3.3A6.8 6.8 0 0 1 4 12z"/></svg><i>${cnt(n.replies||0)}</i></button>
- <button class="rt" aria-label="Reposts"><svg viewBox="0 0 24 24"><path d="M7 7h10l-2.5-2.5M17 17H7l2.5 2.5"/><path d="M4 13V9a2 2 0 0 1 2-2M20 11v4a2 2 0 0 1-2 2"/></svg><i>${cnt(n.reposts||0)}</i></button>
- <button class="lk ${liked?'on':''}" data-like="${esc(it.id)}" data-base="${lk-(liked?1:0)}" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.3-8.6C1.2 8.6 2.8 5 6.3 5c2 0 3.2 1.1 3.7 2 .5-.9 1.7-2 3.7-2 3.5 0 5.1 3.6 3.6 6.4C19 15.6 12 20 12 20z"/></svg><i>${cnt(lk)}</i></button>
- <button class="bm ${isBm(it.id)?'on':''}" data-bm="${esc(it.id)}" aria-label="Bookmark"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4.5L6 21z"/></svg></button>
- <button data-open="${esc(it.id)}" aria-label="Open"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg></button></div>`};
+ return `<div class="ft x"><button data-open-post="${esc(it.id)}" aria-label="Replies"><svg viewBox="0 0 24 24"><path d="M9.5 4.5h5a6.5 6.5 0 0 1 0 13H12l-4.5 3v-3.2A6.5 6.5 0 0 1 9.5 4.5z"/></svg><i>${cnt(n.replies||0)}</i></button>
+ <button class="rt" aria-label="Reposts"><svg viewBox="0 0 24 24"><path d="M4.5 9V7.5a2 2 0 0 1 2-2H17"/><path d="M14.5 3l2.5 2.5L14.5 8"/><path d="M19.5 15v1.5a2 2 0 0 1-2 2H7"/><path d="M9.5 21L7 18.5 9.5 16"/></svg><i>${cnt(n.reposts||0)}</i></button>
+ <button class="lk ${liked?'on':''}" data-like="${esc(it.id)}" data-base="${lk-(liked?1:0)}" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M12 20.3C6.8 16.9 3.5 13.7 3.5 9.6 3.5 6.9 5.5 5 8 5c1.7 0 3.1.9 4 2.3C12.9 5.9 14.3 5 16 5c2.5 0 4.5 1.9 4.5 4.6 0 4.1-3.3 7.3-8.5 10.7z"/></svg><i>${cnt(lk)}</i></button>
+ <button class="bm ${isBm(it.id)?'on':''}" data-bm="${esc(it.id)}" aria-label="Bookmark"><svg viewBox="0 0 24 24"><path d="M6.5 4h11a1 1 0 0 1 1 1v15.5L12 16.3l-6.5 4.2V5a1 1 0 0 1 1-1z"/></svg></button>
+ <button data-open="${esc(it.id)}" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M12 3.5v11.5M7.5 8L12 3.5 16.5 8"/><path d="M4.5 14v4.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V14"/></svg></button></div>`};
 const vIco='<svg class="vck" viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="M8.5 12.3l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="2"/></svg>';
 function mediaHTML(it){const m=it.med||{};let h='';
  if(m.vid)h+=`<div class="mv" style="aspect-ratio:${Math.max(.75,Math.min(1.9,m.vid.a||1.78))}"><video playsinline muted loop preload="none" poster="${esc(m.vid.poster||'')}" data-src="${esc(m.vid.src||'')}"></video><button class="mute" data-mute="1">🔇</button></div>`;
@@ -1001,7 +1001,7 @@ async function loadNews(force,quiet){
   L.classList.remove('ld');if(!fresh.length){if(!quiet)toast('You’re up to date');return}
   fresh.forEach(x=>{nSeen.add(x.id);nSeen.add(tkey(x))});const pids=new Set(fresh.map(x=>x.id));pool=pool.filter(x=>!pids.has(x.id));
   shown.unshift(...fresh);L.insertAdjacentHTML('afterbegin',fresh.map(twHTML).join(''));markSeen(fresh);embedTweets();
-  const P=$('newPill');P.textContent=`↑ ${fresh.length} new post${fresh.length>1?'s':''}`;P.classList.add('on');setTimeout(()=>P.classList.remove('on'),4000);return}
+  const P=$('newPill');P.textContent=`↑ ${fresh.length} new post${fresh.length>1?'s':''}`;P.classList.add('on');clearTimeout(P._t);P._t=setTimeout(()=>P.classList.remove('on'),8000);return}
  nSeen=new Set();pool=dedupe(list);shown=[];moreRound=0;moreDone=false;whoAt=0;
  L.classList.remove('ld');L.innerHTML='';if(!pool.length){L.innerHTML=nTab==='bookmarks'?'<div class="nload">No bookmarks yet.<br><small>Tap the bookmark under a post, or hold a post and choose Bookmark.</small></div>':'<div class="nload">Nothing found right now. Try another search or refresh in a bit.</div>';return}
  showMore();
@@ -1101,6 +1101,8 @@ async function refreshFromCache(){const real=getTopic;getTopic=async(t)=>cache[t
 async function loadNewsCached(){const real=getTopic;getTopic=async(t)=>cache[t]?cache[t].items:[];try{await loadNews(false)}finally{getTopic=real}}
 function closeNews(){$('news').classList.remove('on');closePost()}
 $('nTabs').addEventListener('click',e=>{const b=e.target.closest('[data-xt]');if(!b||b.dataset.xt===nTab){$('news').scrollTo({top:0,behavior:'smooth'});return}nTab=b.dataset.xt;buzz();$('news').scrollTo({top:0});loadNews(false)});
+$('newPill').onclick=e=>{e.stopPropagation();buzz();$('newPill').classList.remove('on');$('news').scrollTo({top:0,behavior:'smooth'})};
+$('news').addEventListener('scroll',()=>{if($('news').scrollTop<40)$('newPill').classList.remove('on')},{passive:true});
 $('nLogo').onclick=()=>{buzz();openNews()};
 $('nBmk').onclick=()=>{nTab='bookmarks';$('news').scrollTo({top:0});loadNews(false)};
 $('nChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nTab=b.dataset.t;$('news').scrollTo({top:0});loadNews(false)});
@@ -1166,7 +1168,7 @@ function actions(id){const it=findIt(id);if(!it)return;const a=acctOf(it);const 
  ${a?`<button class="act" data-a="fw"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20c.7-4 3.6-6 7-6s6.3 2 7 6"/>${f?'<path d="M17 11h5"/>':'<path d="M19 8v6M16 11h6"/>'}</svg>${f?'Unfollow':'Follow'} ${esc(a.n)}</button>`:''}
  <button class="act" data-a="op"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open original</button>`;
  $('actList').dataset.id=id;sheet('sAct')}
-const SVGBM='<svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4.5L6 21z"/></svg>';
+const SVGBM='<svg viewBox="0 0 24 24"><path d="M6.5 4h11a1 1 0 0 1 1 1v15.5L12 16.3l-6.5 4.2V5a1 1 0 0 1 1-1z"/></svg>';
 $('actList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=$('actList').dataset.id,it=findIt(id);document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));
  if(b.dataset.a==='bm')toggleBm(id);else if(b.dataset.a==='ni')notInterested(id);else if(b.dataset.a==='op'){if(it?.u)open(it.u,it.name)}
  else if(b.dataset.a==='fw'){const a=acctOf(it);if(a){if(isFol(a.h))unFollow(a.h);else addFollow(a)}}});
@@ -1210,7 +1212,7 @@ async function showPost(it){const P=$('pBody');$('post').scrollTo({top:0});
  ${it.tweet?`<div class="tweet" data-tweet="${esc(it.tweet)}" style="margin-top:12px"><div class="big">${esc(it.text)}</div></div>`:`<div class="big">${esc(it.text)}</div>${mediaHTML(it)}`}
  <div class="when">${new Date(it.ts).toLocaleString(undefined,{hour:'numeric',minute:'2-digit',month:'short',day:'numeric',year:'numeric'})}${it.tag?' · '+esc(it.tag[0]):''}</div>
  ${nums.length?`<div class="nums">${nums.map(([v,l])=>`<div><b>${numf(v||0)}</b> <span>${l}</span></div>`).join('')}</div>`:''}
- <div class="ft" style="display:flex"><button class="lk ${liked?'on':''}" data-like="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.3-8.6C1.2 8.6 2.8 5 6.3 5c2 0 3.2 1.1 3.7 2 .5-.9 1.7-2 3.7-2 3.5 0 5.1 3.6 3.6 6.4C19 15.6 12 20 12 20z"/></svg>${liked?'Liked':'Like'}</button><button class="bm ${isBm(it.id)?'on':''}" data-bm="${esc(it.id)}">${SVGBM}</button><button data-open="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button></div></div>
+ <div class="ft" style="display:flex"><button class="lk ${liked?'on':''}" data-like="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M12 20.3C6.8 16.9 3.5 13.7 3.5 9.6 3.5 6.9 5.5 5 8 5c1.7 0 3.1.9 4 2.3C12.9 5.9 14.3 5 16 5c2.5 0 4.5 1.9 4.5 4.6 0 4.1-3.3 7.3-8.5 10.7z"/></svg>${liked?'Liked':'Like'}</button><button class="bm ${isBm(it.id)?'on':''}" data-bm="${esc(it.id)}">${SVGBM}</button><button data-open="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button></div></div>
  <div class="rhead">Replies</div><div id="pReps"><div class="nload">Loading replies…</div></div>`;
  $('post').classList.add('on');
  if(it.tweet){const el=P.querySelector('.tweet');renderTweet(el)}wireVids();
