@@ -326,6 +326,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 #toast.on{transform:translate(-50%,0) scale(1)}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;margin-bottom:8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.kpi.kplogo{background:#fff}.kpi.kplogo img{object-fit:contain!important;padding:14%}.qah{margin:14px 0 4px;font-weight:700}.qah+ul{margin-top:4px}
 </style>
 </head>
 <body>
@@ -863,8 +864,17 @@ async function define(q){
 function timeAns(q){
  if(/^(what('s| is) the )?(time|date|day)( is it)?( today| now)?\??$/i.test(q)){const d=new Date();return {html:big(d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}),d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}))}}
  return null}
-function sentences(t){return (t.match(/[^.!?]+(?:[.!?](?!\d)|$)+/g)||[t]).map(x=>x.trim()).filter(x=>x.length>2)}
-async function quickAnswer(qs,W,D){
+function sentences(t){return String(t||'').replace(/\s+/g,' ').split(/(?<=[.!?]["”)]?)\s+(?=[A-Z0-9"“(])/).map(x=>x.trim()).filter(x=>x.length>2)}
+// Wikipedia article sections (History, Early life, Career...) for the overview
+async function wikiHistory(title){try{const d=await jget(`https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=wiki&redirects=1&format=json&origin=*&titles=${encodeURIComponent(title)}`,7000);
+ const pg=Object.values(d.query.pages)[0];const t=pg&&pg.extract||'';const parts=t.split(/\n(?===[^=])/);
+ const sec=parts.find(x=>/^==\s*(History|Early life|Early life and career|Background|Origins?|Biography|Development|Formation|Career)\b/i.test(x));if(!sec)return null;
+ const name=(sec.match(/^==\s*([^=]+?)\s*==/)||[])[1]||'History';const subs=sec.split(/\n(?====[^=])/);const out=[];
+ const clean=x=>x.replace(/^=+[^=]+=+\s*/,'').replace(/\n+/g,' ').trim();
+ if(subs.length>2)subs.slice(1,7).forEach(sb=>{const h=(sb.match(/^===\s*([^=]+?)\s*===/)||[])[1];const ss=sentences(clean(sb));if(ss[0])out.push((h?`<b>${esc(h)}:</b> `:'')+esc(ss.slice(0,2).join(' ')))});
+ else sentences(clean(subs[0])).slice(0,6).forEach(x=>out.push(esc(x)));
+ return out.length?{name,html:out,text:clean(sec).replace(/=+\s*([^=]+?)\s*=+/g,'$1:').slice(0,2500)}:null}catch{return null}}
+async function quickAnswer(qs,W,D,noLead){
  const c=calc(qs); if(c)return {special:1,html:big(fmt(c.v),esc(c.e)+' =')};
  const t=timeAns(qs); if(t)return {...t,special:1};
  try{const w=await weather(qs); if(w)return {...w,special:1}}catch{}
@@ -876,16 +886,17 @@ async function quickAnswer(qs,W,D){
  if(main){
   const ss=sentences(main.extract); const lead=ss.slice(0,2).join(' '); const facts=ss.slice(2,6);
   const img=main.thumbnail&&main.thumbnail.source;
-  html+=(img?`<img src="${esc(img)}" alt="" onerror="this.remove()" style="float:right;width:84px;height:84px;object-fit:cover;border-radius:16px;margin:2px 0 8px 12px">`:'')
+  if(!noLead)html+=(img?`<img src="${esc(img)}" alt="" onerror="this.remove()" style="float:right;width:84px;height:84px;object-fit:cover;border-radius:16px;margin:2px 0 8px 12px">`:'')
    +`<p>${main.description?`<b>${esc(main.title)}</b> <span style="color:var(--sub)">· ${esc(main.description)}</span><br>`:''}${esc(lead)}</p>`;
-  if(facts.length)html+=`<ul>${facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`;
+  if(facts.length)html+=(noLead?'<p class="qah" style="margin-top:0">Key facts</p>':'')+`<ul>${facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`;
+  const hi=await wikiHistory(main.title);if(hi){html+=`<p class="qah" style="clear:both">${esc(hi.name)}</p><ul>${hi.html.map(x=>`<li>${x}</li>`).join('')}</ul>`;main.extract+='\n'+hi.name+': '+hi.text}
   from.push({t:'Wikipedia',u:main.content_urls?.mobile?.page||picks[0].u});
-  const rel=sums[1]; if(rel&&rel.title!==main.title)html+=`<p style="color:var(--sub);font-size:14px;clear:both">Related: <b style="color:#fff">${esc(rel.title)}</b>, ${esc(sentences(rel.extract)[0]||'')}</p>`;
+  const rel=sums[1]; if(!noLead&&rel&&rel.title!==main.title)html+=`<p style="color:var(--sub);font-size:14px;clear:both">Related: <b style="color:#fff">${esc(rel.title)}</b>, ${esc(sentences(rel.extract)[0]||'')}</p>`;
  }
  if(D&&D.AbstractText&&(!main||!/wikipedia/i.test(D.AbstractSource||''))){html+=`<p>${esc(D.AbstractText)}</p>`;if(D.AbstractURL)from.push({t:D.AbstractSource||host(D.AbstractURL),u:D.AbstractURL})}
  if(D&&D.Definition){html+=`<p><b>Definition:</b> ${esc(D.Definition)}</p>`}
  if(!html)html='<p>No quick answer for this one. Check the websites below.</p>';
- const ctx=[main?main.extract:'',D&&D.AbstractText||''].filter(Boolean).join('\n').slice(0,1500);
+ const ctx=[main?main.extract:'',D&&D.AbstractText||''].filter(Boolean).join('\n').slice(0,4000);
  return {html,from,ctx,found:!!main||!!(D&&D.AbstractText)}}
 
 /* ---------- Orbit News ---------- */
@@ -1411,7 +1422,7 @@ async function wdFacts(qid){const e=(await jget(WAPI+`action=wbgetentities&ids=$
     if(p==='P577'||p==='P571'){txt=ls[0]}}
    kp.rows.push([name,txt])}
   for(const [p,name,f] of KP_LINKS){const v=vals(p)[0];if(v&&v.type==='string')kp.links.push({n:name,u:f(v.value),raw:v.value})}
-  kp.yt=vals('P2397').map(v=>v.value);const im=vals('P18')[0];if(im)kp.img=`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(im.value)}?width=600`;kp.human=human;return kp}
+  kp.yt=vals('P2397').map(v=>v.value);const lg=vals('P154')[0];if(lg)kp.logo=`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(lg.value)}?width=500`;const im=vals('P18')[0];if(im)kp.img=`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(im.value)}?width=600`;kp.human=human;return kp}
 async function wdSearch(q){const d=await jget(WAPI+`action=wbsearchentities&search=${encodeURIComponent(q)}&language=en&limit=5&type=item`,6000);
  return (d.search||[]).find(x=>relevant(x.label||'',q)&&!/disambiguation/i.test(x.description||''))||null}
 // ---- more different websites, no key needed
@@ -1443,7 +1454,7 @@ function entity(q){if(ENT[q])return ENT[q];
  const [kpW,fd,wd]=await Promise.all([kpWP,fandomFind(cq,web,pre).then(f=>f&&fandomPage(f)).catch(()=>null),wdP]);
  let kp=kpW;
  if(!kp&&(fd||wd)){kp={title:fd?.title||wd?.label||q,desc:wd?.description||'',text:fd?.text||web[0]?.d||'',wurl:fd?.url||'',wsrc:fd?'Fandom':'',img:fd?.img||'',rows:[],links:[]};
-  if(wd&&!kpW){kp.qid=wd.id;try{const f=await wdFacts(wd.id);kp.rows=f.rows;kp.links=f.links;kp.yt=f.yt;if(!kp.img&&f.img)kp.img=f.img}catch{}}
+  if(wd&&!kpW){kp.qid=wd.id;try{const f=await wdFacts(wd.id);kp.rows=f.rows;kp.links=f.links;kp.yt=f.yt;kp.logo=f.logo;if(!kp.img&&f.img)kp.img=f.img}catch{}}
   if(fd){const have=new Set(kp.rows.map(r=>r[0].toLowerCase()));fd.rows.forEach(r=>{if(kp.rows.length<9&&!have.has(r[0].toLowerCase()))kp.rows.push(r)})}
   if(!kp.desc&&fd){const st=fd.rows.find(r=>/occupation|style|type|genre/i.test(r[0]));kp.desc=st?st[1]:(fd.w==='youtube'?'YouTuber':'')}}
  if(kp){const have=new Set(kp.links.map(l=>l.n));profilesFrom([...web.map(r=>r.u),...(fd?.links||[])]).forEach(l=>{if(!have.has(l.n)){have.add(l.n);kp.links.push(l)}})}
@@ -1465,11 +1476,11 @@ async function knowledgeWiki(q,W){
  const sm=await wikiSummary(top.t);if(!sm||sm.type==='disambiguation'||!sm.extract)return null;
  const kp={title:sm.title.replace(/\s*\(.*\)$/,''),desc:sm.description||'',text:sm.extract,wurl:sm.content_urls?.mobile?.page||top.u,img:sm.originalimage?.source||sm.thumbnail?.source||'',qid:sm.wikibase_item,rows:[],links:[],imgs:[]};
  if(!kp.qid)return kp;
- try{const f=await wdFacts(kp.qid);kp.rows=f.rows;kp.links=f.links;kp.yt=f.yt}catch{}
+ try{const f=await wdFacts(kp.qid);kp.rows=f.rows;kp.links=f.links;kp.yt=f.yt;kp.logo=f.logo}catch{}
  return kp}
-function kpHTML(kp,imgs){const col=[kp.img?{t:kp.img,f:kp.img,title:kp.title,u:kp.wurl}:null,...imgs.filter(i=>wmKey(i.t)!==wmKey(kp.img)).slice(0,4)].filter(Boolean);
+function kpHTML(kp,imgs){if(!kp.logo&&/logo|\.svg/i.test(kp.img||'')){kp.logo=kp.img}const col=[kp.logo?{t:kp.logo,f:kp.logo,title:kp.title+' logo',u:kp.wurl,logo:1}:null,kp.img&&kp.img!==kp.logo?{t:kp.img,f:kp.img,title:kp.title,u:kp.wurl}:null,...imgs.filter(i=>wmKey(i.t)!==wmKey(kp.img)&&wmKey(i.t)!==wmKey(kp.logo||'')).slice(0,4)].filter(Boolean);
  return `<div class="kp"><div class="kph"><h2>${esc(kp.title)}</h2>${kp.desc?`<small>${esc(kp.desc.charAt(0).toUpperCase()+kp.desc.slice(1))}</small>`:''}</div>
- ${col.length?`<div class="kpc n${Math.min(col.length,5)}">${col.map((i,k)=>`<button class="kpi" data-img='${esc(JSON.stringify(i))}'><img src="${esc(k?i.t:i.t)}" alt="" onerror="imgFix(this)"></button>`).join('')}</div>`:''}
+ ${col.length?`<div class="kpc n${Math.min(col.length,5)}">${col.map((i,k)=>`<button class="kpi${i.logo||/logo|\.svg/i.test(i.t)?' kplogo':''}" data-img='${esc(JSON.stringify(i))}'><img src="${esc(k?i.t:i.t)}" alt="" onerror="imgFix(this)"></button>`).join('')}</div>`:''}
  <div class="kpt">${esc(kp.text.length>420?kp.text.slice(0,400).replace(/\s+\S*$/,'')+'…':kp.text)} ${kp.wurl?`<button class="kpw" data-u="${esc(kp.wurl)}" data-t="${esc(kp.title)}">${esc(kp.wsrc||'Wikipedia')}</button>`:''}</div>
  ${kp.rows.length?`<div class="kpr">${kp.rows.map(([n,t])=>`<div><b>${esc(n)}:</b> ${esc(t)}</div>`).join('')}</div>`:''}
  ${kp.links.length?`<div class="kpl"><h3>Profiles</h3><div>${kp.links.map(l=>`<button data-u="${esc(l.u)}" data-t="${esc(l.n)}"><span><img src="https://www.google.com/s2/favicons?domain=${esc(LOGO_DOM[l.n]||host(l.u))}&sz=128" alt="" onerror="this.replaceWith(document.createTextNode('${KP_ICON[l.n]||'🔗'}'))"></span>${esc(l.n)}</button>`).join('')}</div></div>`:''}</div>`}
@@ -1496,7 +1507,7 @@ async function moreImgs1(q0,st){let got=[];let q=q0;
   for(let guard=0;guard<8&&got.length<20&&!st.done;guard++){
   if(SRV()&&st.step!==0&&!st.srvDone&&!st.srvTurn){st.srvTurn=1;st.bf=st.bf||0;const r=(await srvGet('images',q0,st.bf)).filter(safeR);const g=addImgs(st,r.map(i=>({...i,title:i.title||q0,src:i.src||'Bing'})));got.push(...g);st.bf+=35;if(!r.length||st.bf>700)st.srvDone=1;if(g.length)continue}
   st.srvTurn=0;
-  if(st.step===0){const first=[];if(E.kp?.img)first.push({t:E.kp.img,f:E.kp.img,title:E.kp.title,src:E.kp.wsrc||'Wikipedia',u:E.kp.wurl});if(E.fd?.img&&E.fd.img!==E.kp?.img)first.push({t:E.fd.img,f:E.fd.img,title:E.fd.title,src:'Fandom',u:E.fd.url});got.push(...addImgs(st,first));st.step=2;st.foff=0;st.after2=1}
+  if(st.step===0){const first=[];if(E.kp?.logo)first.push({t:E.kp.logo,f:E.kp.logo,title:E.kp.title+' logo',src:'Wikimedia',u:E.kp.wurl});if(E.kp?.img)first.push({t:E.kp.img,f:E.kp.img,title:E.kp.title,src:E.kp.wsrc||'Wikipedia',u:E.kp.wurl});if(E.fd?.img&&E.fd.img!==E.kp?.img)first.push({t:E.fd.img,f:E.fd.img,title:E.fd.title,src:'Fandom',u:E.fd.url});got.push(...addImgs(st,first));st.step=2;st.foff=0;st.after2=1}
   else if(st.step===1){if(!st.fw){st.fw=[...new Set([...(E.fd?[E.fd.w]:[]),...fandomAll(cleanQ(q),E.web)])];st.fi=0}const w=st.fw[st.fi];if(!w){st.step=3;continue}
    const ded=words(q).some(x=>x.length>3&&w.replace(/-/g,'').includes(x));
    try{if(ded){const r=await imgsFandomAll(w,st.fcont);got.push(...addImgs(st,r.items));st.fcont=r.next;if(!r.next||st.fpages++>12){st.fi++;st.fcont=null;st.fpages=0}}
@@ -1659,9 +1670,10 @@ async function runSearch(qs,force){
  // overview
  const T=$('ovT'),Sp=$('ovSp'),Src=$('ovS');
  const srcChips=list=>list.slice(0,6).map(x=>`<button class="src glass" data-u="${esc(x.u)}" data-t="${esc(x.t)}"><img src="${esc(fav(x.u))}" alt="" onerror="this.style.display='none'"><span>${esc(x.t)}</span></button>`).join('');
- const fallback=async()=>{
-  const qa=await quickAnswer(qs,W,D); if(my!==searchSeq)return;
-  if(!qa.special&&laiOn()){
+ const fallback=async(noLead)=>{
+  const qa=await quickAnswer(qs,W,D,noLead); if(my!==searchSeq)return;
+  if(noLead&&!/class="qah"/.test(qa.html)){$('ovBox')?.remove();return}
+  if(!qa.special&&!noLead&&laiOn()){
    const head=$('sres').querySelector('.ovh'); head.lastChild.textContent='AI Overview';
    T.innerHTML='<p class="ovk" id="laiWait">Waking up on-device AI…</p>';
    try{await laiAnswer(qs,qa.ctx,txt=>{if(my===searchSeq)T.innerHTML=md(txt)},p=>{const w=$('laiWait');if(w)w.textContent='Waking up on-device AI… '+Math.round((p.progress||0)*100)+'%'});
@@ -1669,7 +1681,7 @@ async function runSearch(qs,force){
    catch(e){if(my!==searchSeq)return}
   }
   T.innerHTML=qa.html; Src.innerHTML=srcChips(qa.from||[]); Sp.classList.add('done')};
- if(KP&&!key&&!laiOn()){$('ovBox').remove();return}
+ if(KP&&!key&&!laiOn()){const h=$('sres').querySelector('.ovh');if(h)h.lastChild.textContent='Overview';await fallback(true);return}
  if(!key){await fallback();return}
  try{const g=await gemini(qs,key); if(my!==searchSeq)return;
   if(!g.text)throw new Error('Empty answer');
