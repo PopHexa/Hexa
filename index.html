@@ -1396,7 +1396,10 @@ const ytMap=v=>({id:v.id,title:v.title,th:`https://i.ytimg.com/vi/${v.id}/hqdefa
 async function ytSrv(q,sort,cont){const u=SRV();if(!u)return null;const k='yt|'+q+'|'+sort+'|'+(cont||'');if(SCACHE[k])return SCACHE[k];
  try{const d=await jget(`${u}/?type=yt&q=${encodeURIComponent(q)}&sort=${sort||''}${cont?'&cont='+encodeURIComponent(cont):''}${LANGP}`,12000);if(!d.ok)return null;
   return SCACHE[k]={list:(d.results||[]).map(ytMap).filter(v=>safeR({title:v.title,u:v.u})),next:d.next||null}}catch{return null}}
-async function srvVideos(q){const y=await ytSrv(q,'');if(y&&y.list.length)return y.list;return (await srvGet('videos',q)).filter(safeR).map(v=>({id:v.yt||v.u,title:v.title,th:v.th,u:v.u,yt:!!v.yt,dur:durS(v.dur),by:v.yt?'':host(v.u),ts:0}))}
+async function srvVideos(q){const y=await ytSrv(q,'');if(y&&y.list.length)return y.list;
+ // older server: Bing videos, YouTube only
+ const [a,b]=await Promise.all([srvGet('videos',q),srvGet('videos',q+' youtube')]);const seen=new Set();
+ return [...a,...b].filter(v=>v.yt&&safeR(v)&&!seen.has(v.yt)&&seen.add(v.yt)).map(v=>({id:v.yt,title:v.title,th:v.th,u:v.u,yt:true,dur:durS(v.dur),by:'',ts:0}))}
 // ---- whole-web results (Bing RSS through rss2json), strictly filtered
 const BADWEB=/porn|xxx|\bsex|nsfw|fetish|hentai|onlyfans|escort|nude|naked|camgirl|erotic|xvideos|xhamster|redtube|brazzers|chaturbate|stripchat|pornhub|r34|rule34|milf|boob|nsfw/i;
 const FCACHE={};
@@ -1560,9 +1563,9 @@ async function ytChannel(id){const d=await jget('https://api.rss2json.com/v1/api
 async function dmVideos(q,short){const f='id,title,thumbnail_480_url,duration,owner.screenname,created_time,views_total';const base=`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&family_filter=true&fields=${f}${short?'&shorter_than=1':'&longer_than=1'}`;
  const [a,b]=await Promise.all([jget(base+'&sort=visited&limit=40',8000).catch(()=>({})),jget(base+'&sort=relevance&limit=40',8000).catch(()=>({}))]);const seen=new Set();
  return [...(a.list||[]),...(b.list||[])].filter(v=>{if(seen.has(v.id)||ADULT.test(v.title))return false;seen.add(v.id);return relevant(v.title,q)})
-  .map(v=>({id:v.id,title:v.title,th:v.thumbnail_480_url,dur:v.duration,by:v['owner.screenname'],views:v.views_total,ts:v.created_time*1000,u:`https://www.dailymotion.com/video/${v.id}`}))
+  .map(v=>({id:v.id,title:v.title,th:v.thumbnail_480_url,dur:v.duration,by:v['owner.screenname'],views:v.views_total,ts:v.created_time*1000,u:`https://www.dailymotion.com/video/${v.id}`,dm:true}))
   .sort((x,y)=>Math.log10(1+y.views)-Math.log10(1+x.views))}
-const vidRow=v=>`<button class="vrow" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}${v.yt?'<i class="ytm">▶</i>':''}</div><div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':'Dailymotion'}${v.by?' · '+esc(v.by):''}${v.meta?' · '+esc(v.meta):''}${v.views?' · '+fmtN(v.views)+' views':''}${v.ts?' · '+ago(v.ts):''}</small></div></button>`;
+const vidRow=v=>`<button class="vrow" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}${v.yt?'<i class="ytm">▶</i>':''}</div><div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':v.dm?'Dailymotion':esc(host(v.u))}${v.by?' · '+esc(v.by):''}${v.meta?' · '+esc(v.meta):''}${v.views?' · '+fmtN(v.views)+' views':''}${v.ts?' · '+ago(v.ts):''}</small></div></button>`;
 const vidCard=v=>`<button class="vcard" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}</div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':'Dailymotion'}${v.by?' · '+esc(v.by):''}</small></button>`;
 const SCTX={};// per-search shared data (knowledge panel etc.)
 /* ---------- search tabs (Images, Videos, Shorts, News, Shopping, Forums, Books, Finance) ---------- */
@@ -1596,7 +1599,7 @@ const STAB={
  async videos_bing(q){const [ev,dm,sv]=await Promise.all([entVideos(q).catch(()=>({long:[]})),dmVideos(q,false),srvVideos(q)]);const seenV=new Set(sv.map(v=>v.id));const yt=[...sv,...(await Promise.all(ev.long.slice(0,30).map(ytTitle))).filter(v=>!seenV.has(v.id))];
   const ytb=`<button class="vrow yt" data-go="https://m.youtube.com/results?search_query=${encodeURIComponent(q)}"><div class="vth ytb">▶</div><div><b>Watch “${esc(q)}” on YouTube</b><small>Opens YouTube search</small></div></button>`;
   if(!yt.length&&!dm.length)return ytb;
-  return ytb+(yt.length?`<div class="lbl">YouTube</div>`+yt.map(vidRow).join(''):'')+(dm.length?`<div class="lbl">Popular videos</div>`+dm.slice(0,30).map(vidRow).join(''):'')},
+  return ytb+(yt.length?`<div class="lbl">YouTube</div>`+yt.map(vidRow).join(''):'')+(dm.length&&yt.length<8?`<div class="lbl">More videos</div>`+dm.slice(0,30).map(vidRow).join(''):'')},
  async videos_old(q){const d=await jget(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=25&family_filter=true&sort=relevance&fields=id,title,thumbnail_360_url,duration,owner.screenname,created_time,views_total`,8000);
   const yt=`<button class="vrow yt" data-go="https://m.youtube.com/results?search_query=${encodeURIComponent(q)}"><div class="vth ytb">▶</div><div><b>Search YouTube for “${esc(q)}”</b><small>Opens YouTube</small></div></button>`;
   return yt+(d.list||[]).filter(v=>!ADULT.test(v.title)).map(v=>`<button class="vrow" data-go="https://www.dailymotion.com/embed/video/${v.id}?autoplay=1"><div class="vth"><img src="${esc(v.thumbnail_360_url)}" alt="" loading="lazy"><i>${dur(v.duration)}</i></div><div><b>${esc(v.title)}</b><small>Dailymotion · ${esc(v['owner.screenname']||'')} · ${fmtN(v.views_total)} views · ${ago(v.created_time*1000)}</small></div></button>`).join('')},
