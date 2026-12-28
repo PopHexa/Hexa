@@ -126,6 +126,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 #vHostT{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #vHost.editing>svg,#vHost.editing>#vHostT{display:none}#vHost.editing{justify-content:flex-start;padding:0 6px 0 16px}#vForm{flex:1;display:flex}
 #vIn{flex:1;width:100%;border:0;outline:0;background:none;color:#fff;font:inherit;font-size:16px;font-weight:600;padding:0}#vIn::-webkit-search-cancel-button{-webkit-appearance:none}
+.fixd{margin:4px 2px 14px;font-size:15px;color:var(--sub)}.fixd b{color:#fff;font-style:italic}.fixd button{display:block;margin-top:4px;color:#8ab4f8;font-size:14px;background:none;border:0;padding:0}
 body.topEdit #bar,body.topEdit #sugg{opacity:0;pointer-events:none}
 .rq{display:flex;align-items:center;gap:10px;width:100%;height:50px;border-radius:999px;padding:0 18px;margin:4px 0 16px;font-size:18px;font-weight:600;color:#fff;text-align:left}.rq svg{width:19px;height:19px;flex:none;opacity:.7}.rq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sugg .qh{display:flex;align-items:center}#sugg .qx{width:34px;height:34px;color:var(--sub);font-size:15px;flex:none}
@@ -1635,14 +1636,25 @@ async function allExtras(qs,my,W,kpP){const ok=()=>my===searchSeq;
  // what people are saying
  (async()=>{let h='';try{h=await STAB.forums(qs)}catch{}if(!ok()||!h||!/frm/.test(h))return;const t=document.createElement('div');t.innerHTML=h;const rows=[...t.querySelectorAll('.frm')].slice(0,4);
   $('xForums').innerHTML=`<div class="lbl">What people are saying</div>`+rows.map(r=>r.outerHTML).join('')+`<button class="seeall" data-tab="forums">More discussions →</button>`})()}
+// ---- typo fixing ("did you mean"), using Google's suggestions (JSONP: works on the phone without a server)
+let _gsN=0;
+function gsuggest(q){return new Promise(res=>{const cb='__gs'+(++_gsN);const sc=document.createElement('script');const end=v=>{delete window[cb];sc.remove();res(v)};const t=setTimeout(()=>end([]),2500);
+ window[cb]=d=>{clearTimeout(t);try{end((d[1]||[]).map(x=>String(Array.isArray(x)?x[0]:x).toLowerCase()))}catch{end([])}};
+ sc.onerror=()=>{clearTimeout(t);end([])};sc.src=`https://suggestqueries.google.com/complete/search?client=firefox&hl=${(navigator.language||'en').slice(0,2)}&q=${encodeURIComponent(q)}&callback=${cb}`;document.head.appendChild(sc)})}
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const NOFIX=new Set();
+async function fixQuery(q){const ql=q.toLowerCase().trim().replace(/\s+/g,' ');if(ql.length<3||NOFIX.has(ql)||/^[\d\s+\-*/().=x%^]+$/.test(ql)||/[\w-]+\.[a-z]{2,}(\/|$)/i.test(ql))return null;
+ const s=await gsuggest(ql);if(!s.length||s.some(x=>x===ql||x.startsWith(ql+' ')))return null;
+ const n=ql.split(' ').length;for(const x of s.slice(0,3)){const c=x.split(' ').slice(0,n).join(' ');if(c===ql)return null;const d=lev(ql,c);if(d&&d<=Math.max(2,Math.ceil(ql.length*0.3)))return c}return null}
 async function runSearch(qs,force){
+ let fixedFrom=null;if(!force){const fx=await fixQuery(qs);if(fx){fixedFrom=qs;qs=fx}}
  const my=++searchSeq; if(force!=='upgrade')learn(qs,1);
  viewURL='orbit:'+encodeURIComponent(qs); $('vHostT').textContent=qs;$('vHost').classList.add('srch');$('vHost').querySelector('svg').innerHTML='<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>';
  $('frame').hidden=true; $('frame').src='about:blank'; const R=$('sres'); R.hidden=false; R.scrollTop=0;
  $('view').classList.add('on');
  const key=getKey();
  R.innerHTML=`<div class="stabs" id="stabs">${STABS.map(([k,l],i)=>`<button data-st="${k}" class="${i?'':'on'}">${l}</button>`).join('')}</div>
-  <div id="tOther" hidden></div><div id="tAll">
+  <div id="tOther" hidden></div><div id="tAll">${fixedFrom?`<div class="fixd">Showing results for <b>${esc(qs)}</b><button id="fixNo" data-q="${esc(fixedFrom)}">Search instead for ${esc(fixedFrom)}</button></div>`:''}
   <div id="kpBox"></div>
   <div class="ov glass" id="ovBox"><div class="ovh"><div class="sp" id="ovSp"></div>${key||laiOn()?'AI Overview':'Quick answer'}</div><div class="ovt" id="ovT"><div class="sk" style="width:95%"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div><div class="srcs" id="ovS"></div></div>
   <div class="lbl">Websites</div><div id="resList"><div class="res glass"><div class="sk" style="width:60%"></div><div class="sk"></div></div><div class="res glass"><div class="sk" style="width:50%"></div><div class="sk"></div></div></div>
@@ -1699,7 +1711,7 @@ async function runSearch(qs,force){
   T.innerHTML=md(g.text); Src.innerHTML=srcChips(g.srcs.length?g.srcs:items.slice(0,4)); Sp.classList.add('done')}
  catch(err){if(my!==searchSeq)return;await fallback();T.insertAdjacentHTML('beforeend',`<p class="ovk">AI overview unavailable: ${esc(err.message||'error')}</p>`)}
 }
-$('sres').addEventListener('click',e=>{if(e.target.closest('#boostAsk')){$('boostKey').value='';sheet('sAI');setTimeout(()=>$('boostCard').scrollIntoView({behavior:'smooth'}),300);return}const b=e.target.closest('[data-u]');if(!b)return;const u=b.dataset.u,t=b.dataset.t;open(u,t)});
+$('sres').addEventListener('click',e=>{const fn=e.target.closest('#fixNo');if(fn){const o=fn.dataset.q;NOFIX.add(o.toLowerCase().trim().replace(/\s+/g,' '));runSearch(o);return}if(e.target.closest('#boostAsk')){$('boostKey').value='';sheet('sAI');setTimeout(()=>$('boostCard').scrollIntoView({behavior:'smooth'}),300);return}const b=e.target.closest('[data-u]');if(!b)return;const u=b.dataset.u,t=b.dataset.t;open(u,t)});
 
 renderClock();setInterval(renderClock,15000);render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
