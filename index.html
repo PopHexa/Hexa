@@ -33,7 +33,7 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .w-day{background:radial-gradient(60% 50% at 20% 15%,#ffd6f0 0,transparent 70%),radial-gradient(60% 50% at 85% 85%,#b8e6ff 0,transparent 70%),linear-gradient(180deg,#e9ecff,#cfd8ff)}
 .incog #wall{background:radial-gradient(60% 50% at 50% 30%,#3b3f52 0,transparent 70%),linear-gradient(180deg,#16181f,#050506)!important}
 
-.glass{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),0 10px 40px rgba(0,0,0,.28)}
+.glass{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);box-shadow:0 8px 30px rgba(0,0,0,.35)}
 
 /* home */
 #home{position:fixed;inset:0;z-index:1;-webkit-mask-image:linear-gradient(#000 calc(100% - 150px),transparent calc(100% - 70px));mask-image:linear-gradient(#000 calc(100% - 150px),transparent calc(100% - 70px));overflow-y:auto;padding:calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 130px);-webkit-overflow-scrolling:touch}
@@ -44,7 +44,7 @@ h2 button{font-size:14px;color:var(--accent);font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 10px}
 .fav{display:flex;flex-direction:column;align-items:center;gap:7px;position:relative}
 .fav .ic{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:26px;font-weight:700;color:#fff;position:relative;overflow:hidden}
-.fav .ic::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 50%);pointer-events:none}
+.fav .ic::after{display:none;content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 50%);pointer-events:none}
 .fav span{font-size:12px;font-weight:500;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fav .x{position:absolute;top:-6px;right:2px;width:22px;height:22px;border-radius:50%;background:#ff3b5c;color:#fff;font-size:14px;line-height:22px;display:none}
 .editing .fav .x{display:block}
@@ -60,18 +60,23 @@ h2 button{font-size:14px;color:var(--accent);font-weight:600}
 .empty{color:var(--sub);font-size:14px;padding:14px 16px}
 
 /* bottom bar (Safari style) */
-#bar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:5;display:flex;flex-direction:column;gap:10px}
-#addr,#tools,.panel,#sugg{background:rgba(48,48,46,.55)}
-.w-black~#home .glass,.w-black~#bar .glass{--edge:rgba(255,255,255,.14)}
+#bar{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:5;display:flex;flex-direction:column;gap:10px}
+#addr,#tools,.panel,#sugg{background:rgba(40,40,40,.62)}
+.glass{--edge:rgba(255,255,255,.1)}
 .light #addr,.light #tools,.light .panel,.light #sugg{background:rgba(255,255,255,.6)}
 #addr{border-radius:26px;height:54px;display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;transition:transform .3s cubic-bezier(.2,.9,.3,1.2)}
 #addr.focus{transform:translateY(-6px) scale(1.015)}
 #q{flex:1;background:none;border:0;outline:0;font-size:17px;height:100%;user-select:text;-webkit-user-select:text}
 #q::placeholder{color:var(--sub)}
 #addr .eng{font-size:12px;font-weight:700;padding:5px 9px;border-radius:12px;background:var(--glass2)}
-#tools{display:flex;justify-content:space-between;align-items:center;border-radius:26px;height:52px;padding:0 10px}
-#tools button{width:48px;height:44px;display:grid;place-items:center;border-radius:14px;position:relative}
-#tools button:active{background:var(--glass2)}
+#tools{display:flex;align-items:center;border-radius:999px;height:62px;padding:5px;position:relative;touch-action:none;transition:transform .35s cubic-bezier(.2,.9,.3,1.3)}
+#tools.drag{transform:scale(1.03)}
+#tools button{flex:1;height:52px;display:grid;place-items:center;border-radius:999px;position:relative;z-index:1;transition:transform .25s}
+#tools button svg{width:25px;height:25px;transition:stroke-width .2s}
+#tools button.sel svg{stroke-width:2.6}
+#lens{position:absolute;top:5px;left:5px;height:52px;border-radius:999px;background:rgba(255,255,255,.13);z-index:0;transition:transform .45s cubic-bezier(.2,.9,.25,1.25),width .45s,background .25s,height .3s,top .3s;pointer-events:none}
+#tools.drag #lens{transition:width .2s,background .2s,height .2s,top .2s;background:rgba(255,255,255,.2);height:60px;top:1px;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 6px 20px rgba(0,0,0,.35)}
+.light #lens{background:rgba(0,0,0,.08)}
 #tcount{position:absolute;font-size:11px;font-weight:800;top:50%;left:50%;transform:translate(-50%,-50%)}
 #sugg{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 136px);z-index:6;border-radius:24px;display:none;max-height:45vh;overflow:auto}
 #sugg.on{display:block}
@@ -88,7 +93,7 @@ h2 button{font-size:14px;color:var(--accent);font-weight:600}
 .pill.on{background:#fff;color:#111}
 .seg{display:flex;gap:6px;padding:4px;border-radius:18px;background:rgba(0,0,0,.18);margin-bottom:14px}
 .seg button{flex:1;padding:9px;border-radius:14px;font-weight:600;font-size:14px}
-.seg button.on{background:var(--glass2);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.seg button.on{background:var(--glass2)}
 .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tab{border-radius:22px;overflow:hidden;position:relative;aspect-ratio:3/4;display:flex;flex-direction:column;text-align:left}
 .tab .hd{display:flex;align-items:center;gap:8px;padding:10px 10px 8px;font-size:13px;font-weight:600}
@@ -139,8 +144,8 @@ h2 button{font-size:14px;color:var(--accent);font-weight:600}
     <input id="q" type="search" inputmode="search" enterkeyhint="go" placeholder="Search or enter website" autocapitalize="off" autocorrect="off" spellcheck="false">
     <button type="button" class="eng" id="engBtn">G</button>
   </form>
-  <nav id="tools" class="glass">
-    <button id="bHome" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg></button>
+  <nav id="tools" class="glass"><div id="lens"></div>
+    <button id="bHome" class="sel" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg></button>
     <button id="bBook" aria-label="Bookmarks"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
     <button id="bNew" aria-label="New tab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button id="bTabs" aria-label="Tabs"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/></svg><span id="tcount">1</span></button>
@@ -360,11 +365,22 @@ $('addForm').addEventListener('submit',e=>{e.preventDefault();const u=toUrl($('f
  S.favs.push({n:$('fName').value.trim()||host(u),u});$('fName').value=$('fUrl').value='';save();render();sheet('sAdd',false);toast('Added to favorites')});
 
 /* ---------- toolbar ---------- */
-$('bHome').onclick=()=>{$('home').scrollTo({top:0,behavior:'smooth'})};
-$('bNew').onclick=()=>{newTab();q.focus()};
-$('bTabs').onclick=()=>{renderTabs();sheet('sTabs')};
-$('bBook').onclick=()=>{renderBook();sheet('sBook')};
-$('bMenu').onclick=()=>{renderMenu();sheet('sMenu')};
+const tools=$('tools'),lens=$('lens'),tbtns=[...tools.querySelectorAll('button')];
+const ACT={bHome:()=>$('home').scrollTo({top:0,behavior:'smooth'}),bBook:()=>{renderBook();sheet('sBook')},bNew:()=>{newTab();q.focus()},bTabs:()=>{renderTabs();sheet('sTabs')},bMenu:()=>{renderMenu();sheet('sMenu')}};
+let selI=0;
+function placeLens(x,w){lens.style.width=w+'px';lens.style.transform=`translateX(${x}px)`}
+function lensTo(i){selI=i;const b=tbtns[i];tbtns.forEach((t,j)=>t.classList.toggle('sel',j===i));placeLens(b.offsetLeft-5,b.offsetWidth)}
+function nearest(cx){const r=tools.getBoundingClientRect();let best=0,d=1e9;tbtns.forEach((b,i)=>{const c=r.left+b.offsetLeft+b.offsetWidth/2;if(Math.abs(c-cx)<d){d=Math.abs(c-cx);best=i}});return best}
+let dragging=false,startX=0,moved=false;
+tools.addEventListener('pointerdown',e=>{dragging=true;moved=false;startX=e.clientX;tools.setPointerCapture(e.pointerId);tools.classList.add('drag');follow(e.clientX)});
+function follow(cx){const r=tools.getBoundingClientRect(),w=tbtns[0].offsetWidth*1.08;let x=cx-r.left-w/2-5;x=Math.max(-4,Math.min(r.width-w-6,x));placeLens(x,w);const n=nearest(cx);tbtns.forEach((t,j)=>t.classList.toggle('sel',j===n))}
+tools.addEventListener('pointermove',e=>{if(!dragging)return;if(Math.abs(e.clientX-startX)>6)moved=true;follow(e.clientX)});
+function release(e,cancel){if(!dragging)return;dragging=false;tools.classList.remove('drag');const i=nearest(e.clientX);lensTo(i);if(!cancel){navigator.vibrate?.(8);ACT[tbtns[i].id]()}}
+tools.addEventListener('pointerup',e=>release(e,false));
+tools.addEventListener('pointercancel',e=>release(e,true));
+document.querySelectorAll('.sheet').forEach(sh=>new MutationObserver(()=>{if(!document.querySelector('.sheet.on'))lensTo(0)}).observe(sh,{attributes:true,attributeFilter:['class']}));
+addEventListener('resize',()=>lensTo(selI));
+requestAnimationFrame(()=>{lens.style.transition='none';lensTo(0);requestAnimationFrame(()=>lens.style.transition='')});
 
 function newTab(){const id=Date.now();if(S.priv){S.ptabs.push({id,u:null,t:'Private'});S.pcur=id}else{S.tabs.push({id,u:null,t:'Start page'});S.cur=id}save();render()}
 $('tabNew').onclick=()=>{newTab();sheet('sTabs',false);setTimeout(()=>q.focus(),300)};
