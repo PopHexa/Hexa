@@ -182,7 +182,6 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
     <form id="addr" autocomplete="off">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" inputmode="search" enterkeyhint="go" placeholder="Search or enter website" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <button type="button" class="glass tap" id="engBtn">G</button>
     </form>
   </nav>
   <button id="xBtn" class="glass tap" aria-label="Close search"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -214,8 +213,6 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
     <button class="mi glass tap" id="mAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add site</button>
     <button class="mi glass tap" id="mClear"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Clear data</button>
   </div>
-  <h2>Search engine</h2>
-  <div class="seg glass" id="engSeg"><div class="sl"></div></div>
   <h2>Wallpaper</h2>
   <div class="walls">
     <button class="wp glass tap" id="wpBlack"><span class="lb glass">Black</span></button>
@@ -268,7 +265,7 @@ let S={
  bm:store.get('bm',[]),
  tabs:store.get('tabs',[{id:1,u:null,t:'Start page'}]),
  cur:store.get('cur',1),
- eng:store.get('eng','G'),
+ eng:'G',
  wall:ver<3?'black':store.get('wall','black'),
  photo:store.get('photo',null),
  clear:store.get('clear',true),
@@ -335,7 +332,6 @@ function render(){
  document.body.classList.toggle('clear',S.clear);
  $('incogBadge').hidden=!S.priv;
  applyWall();
- $('engBtn').textContent=S.eng;
  $('favs').innerHTML=S.favs.map((f,i)=>`<button class="fav" data-i="${i}"><div class="ic glass">${iconHTML(f.u,f.n)}</div><span>${esc(f.n)}</span><b class="x" data-del="${i}">−</b></button>`).join('')
   +`<button class="fav" id="favAdd"><div class="ic glass"><svg viewBox="0 0 24 24" style="width:28px;height:28px"><path d="M12 5v14M5 12h14"/></svg></div><span>Add</span></button>`;
  const rec=S.priv?[]:S.hist.slice(0,6);
@@ -359,12 +355,10 @@ function renderBook(){
 function renderMenu(){
  $('mPrivT').textContent=S.priv?'Exit private':'Private';
  $('mIconsT').textContent=S.clear?'Color icons':'Clear icons';
- $('engSeg').innerHTML='<div class="sl"></div>'+Object.entries(ENGINES).map(([k,e])=>`<button data-e="${k}" class="${k===S.eng?'on':''}">${e.n.replace('DuckDuckGo','Duck')}</button>`).join('');
  $('wpBlack').classList.toggle('on',S.wall!=='photo');
  $('wpPhoto').classList.toggle('on',S.wall==='photo');
  $('wpPhoto').style.backgroundImage=S.photo?`url("${S.photo}")`:'';
  $('wpPhotoLb').textContent=S.photo?'Change photo':'Choose photo';
- requestAnimationFrame(()=>slide($('engSeg')));
 }
 
 /* ---------- sheets ---------- */
@@ -398,7 +392,6 @@ function suggest(){
 }
 $('sugg').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const go=r.dataset.go,u=r.dataset.url,t=r.dataset.t;closeSearch();if(go)open(toUrl(go));else open(u,t)});
 $('addr').addEventListener('submit',e=>{e.preventDefault();const u=toUrl(q.value);closeSearch();open(u)});
-$('engBtn').addEventListener('click',()=>{const k=Object.keys(ENGINES);S.eng=k[(k.indexOf(S.eng)+1)%k.length];save();render();toast('Searching with '+ENGINES[S.eng].n)});
 
 /* ---------- favorites ---------- */
 let editing=false, pressT=null, pressed=null, target=null;
@@ -475,7 +468,6 @@ $('mHist').onclick=()=>{bookView='hist';sheet('sMenu',false);renderBook();sheet(
 $('mIcons').onclick=()=>{S.clear=!S.clear;save();render();renderMenu()};
 $('mAdd').onclick=()=>{sheet('sMenu',false);sheet('sAdd')};
 $('mClear').onclick=()=>{S.hist=[];S.bm=[];S.tabs=[{id:1,u:null,t:'Start page'}];S.cur=1;save();render();toast('Browsing data cleared')};
-$('engSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.eng=b.dataset.e;save();render();renderMenu()}});
 $('wpBlack').onclick=()=>{S.wall='black';save();render();renderMenu()};
 $('wpPhoto').onclick=()=>$('wpFile').click();
 $('wpFile').addEventListener('change',e=>{
