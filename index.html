@@ -136,6 +136,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 #ptr{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);width:40px;height:40px;margin-left:-20px;border-radius:50%;display:grid;place-items:center;z-index:5;opacity:0;transform:translateY(-50px);pointer-events:none}
 #ptr svg{width:20px;height:20px}#ptr.spin svg{animation:ptrspin .8s linear infinite}@keyframes ptrspin{to{transform:rotate(360deg)}}
 #news .pull{transition:transform .45s var(--spring)}
+#nMore{padding:24px 18px 30px}.spin1{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;vertical-align:-2px;margin-right:6px;animation:ptrspin .8s linear infinite}
 #nList.ld{opacity:.45;transition:opacity .2s}
 .acc{display:flex;gap:14px;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none}.acc::-webkit-scrollbar{display:none}
 .acc button{flex:none;width:66px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;font-size:12px;font-weight:600}
@@ -858,10 +859,30 @@ async function loadNews(force){
  if(my!==nSeq)return;
  renderView();
  if(nTab.startsWith('@')){FSEEN[nTab]=Date.now();saveFol();renderAcc()}
- const seen=new Set();const tk=x=>(x.text||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,50);shown=list.filter(x=>{if(!x.ts||seen.has(x.id)||seen.has(tk(x)))return false;seen.add(x.id);seen.add(tk(x));return true}).slice(0,120);
- L.classList.remove('ld');L.innerHTML=shown.length?shown.map(twHTML).join(''):'<div class="nload">Nothing found right now. Try another search or refresh in a bit.</div>';
- embedTweets();
+ nSeen=new Set();pool=dedupe(list);shown=[];moreRound=0;moreDone=false;
+ L.classList.remove('ld');L.innerHTML='';if(!pool.length){L.innerHTML='<div class="nload">Nothing found right now. Try another search or refresh in a bit.</div>';return}
+ showMore();
  store.set('newsSeen',Date.now());$('bNews').classList.remove('has')}
+let pool=[],nSeen=new Set(),moreRound=0,moreDone=false,moreBusy=false;
+const tkey=x=>(x.text||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,50);
+function dedupe(a){return a.filter(x=>{if(!x.ts||nSeen.has(x.id)||nSeen.has(tkey(x)))return false;nSeen.add(x.id);nSeen.add(tkey(x));return true})}
+function footer(t){let f=$('nMore');if(!f){f=document.createElement('div');f.id='nMore';f.className='nload'}f.innerHTML=t;$('nList').appendChild(f)}
+function showMore(){const L=$('nList');const next=pool.splice(0,20);if(!next.length)return false;shown.push(...next);
+ $('nMore')?.remove();L.insertAdjacentHTML('beforeend',next.map(twHTML).join(''));embedTweets();footer('<span class="spin1"></span> Loading more…');return true}
+// extra, deeper sources for scrolling further
+function deeper(t,r){const q=t.startsWith('@')?(FOL.find(f=>'@'+f.h.toLowerCase()===t)?.q||t.slice(1)):t;
+ const R=[()=>rss(`https://news.google.com/rss/search?q=${encodeURIComponent(q+' when:30d')}&hl=en-US&gl=US&ceid=US:en`,t),
+  ()=>Promise.all([bing(q+' news',t),rss(`https://news.google.com/rss/search?q=${encodeURIComponent(q+' when:7d')}&hl=en-AU&gl=AU&ceid=AU:en`,t)]).then(x=>x.flat()),
+  ()=>Promise.all([bskySearch(q,t,'latest'),rss(`https://news.google.com/rss/search?q=${encodeURIComponent(q+' when:30d')}&hl=en-GB&gl=GB&ceid=GB:en`,t)]).then(x=>x.flat()),
+  ()=>Promise.all([bing(q+' rumors',t),bing(q+' update',t)]).then(x=>x.flat())];
+ return R[r]?R[r]().catch(()=>[]):Promise.resolve([])}
+async function loadMore(){if(moreBusy||moreDone)return;if(showMore())return;moreBusy=true;const tab=nTab,my=nSeq;
+ try{while(!pool.length&&moreRound<4){const ts=tab==='for you'?[...topics(),...FOL.map(f=>'@'+f.h.toLowerCase())]:[tab];
+   const r=moreRound++;let got=(await Promise.all(ts.map(t=>deeper(t,r)))).flat();
+   if(tab==='for you'&&r===0)got.push(...(await Promise.all(topics().slice(8).map(t=>getTopic(t).catch(()=>[])))).flat());
+   if(my!==nSeq)return;pool.push(...dedupe(got.sort((a,b)=>b.ts-a.ts)))}}finally{moreBusy=false}
+ if(my!==nSeq)return;if(!showMore()){moreDone=true;footer('You’re all caught up ✓<br><small>Pull down at the top for the newest posts</small>')}}
+$('news').addEventListener('scroll',()=>{const N=$('news');if(N.scrollTop+N.clientHeight>N.scrollHeight-900)loadMore()},{passive:true});
 let twLoad=null;
 function twttrReady(){if(window.twttr?.widgets)return Promise.resolve(window.twttr);if(twLoad)return twLoad;
  twLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://platform.twitter.com/widgets.js';sc.async=true;sc.onload=()=>{const t=window.twttr;t&&t.ready?t.ready(res):res(t)};sc.onerror=rej;document.head.appendChild(sc)});
