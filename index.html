@@ -87,8 +87,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .empty{color:var(--sub);font-size:14px;padding:15px 18px}
 
 /* ===== bottom ===== */
-#bar{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 10px + var(--kb,0px));z-index:5;display:flex;gap:10px;align-items:center;transition:bottom .25s,left .35s var(--spring),right .35s var(--spring)}
-#bar:not(.searching){left:44px;right:44px}
+#bar{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 10px + var(--kb,0px));z-index:5;display:flex;gap:10px;align-items:center;transition:bottom .25s}
 #tools{flex:1;display:flex;align-items:center;border-radius:999px;height:64px;padding:6px;touch-action:none;transition:transform .5s var(--spring)}
 #tools.drag{transform:scale(1.04)}
 #tools>button{flex:1;height:52px;display:grid;place-items:center;border-radius:999px;position:relative;z-index:1;transition:transform .5s var(--spring),opacity .25s}
