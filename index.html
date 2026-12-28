@@ -206,6 +206,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .mg.n1 img{max-height:520px;aspect-ratio:auto}.mg.n2{grid-template-columns:1fr 1fr;aspect-ratio:16/9}.mg.n3{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;aspect-ratio:16/9}.mg.n3 img:first-child{grid-row:span 2}.mg.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;aspect-ratio:16/9}
 .gif{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.7);font:800 12px system-ui;font-style:normal;padding:2px 6px;border-radius:4px}
 .mv{position:relative;border-radius:16px;overflow:hidden;border:.5px solid rgba(255,255,255,.18);margin-bottom:10px;background:#000;max-height:560px}
+.mv.paused::after{content:'▶';position:absolute;inset:0;display:grid;place-items:center;font-size:44px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.7);pointer-events:none}
 .mv video{width:100%;height:100%;object-fit:cover;display:block}.mute{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.65);font-size:14px}
 .lc{display:block;border-radius:16px;overflow:hidden;border:.5px solid rgba(255,255,255,.2);margin-bottom:10px;color:#fff;text-decoration:none}
 .lc img{width:100%;aspect-ratio:1.91;object-fit:cover;display:block}.lc div{padding:8px 12px}.lc small{display:block;color:#71767b;font-size:13px}.lc b{font-weight:500;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -1034,7 +1035,7 @@ async function renderTweet(el){if(el.dataset.done)return;el.dataset.done=1;
  const box=document.createElement('div');box.style.cssText='position:absolute;left:0;right:0;opacity:0;pointer-events:none';el.style.position='relative';el.appendChild(box);
  try{const t=await twttrReady();const ok=await t.widgets.createTweet(el.dataset.tweet,box,{theme:'dark',dnt:true,conversation:'none',align:'center'});
   if(ok){[...el.children].forEach(c=>{if(c!==box)c.remove()});box.style.cssText='margin-bottom:4px'}else box.remove()}catch{box.remove()}}
-const vidIO=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting&&e.intersectionRatio>.6){if(!v.src&&v.dataset.src)v.src=v.dataset.src;v.play().catch(()=>{})}else v.pause()}),{root:document.getElementById('news'),threshold:[0,.6,1]}):null;
+const vidIO=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting&&e.intersectionRatio>.6){if(!v.src&&v.dataset.src)v.src=v.dataset.src;if(!v.parentNode.classList.contains('paused'))v.play().catch(()=>{})}else{v.pause();if(!v.muted){v.muted=true;const m=v.parentNode.querySelector('[data-mute]');if(m)m.textContent='🔇'}}}),{root:document.getElementById('news'),threshold:[0,.6,1]}):null;
 function wireVids(){document.querySelectorAll('#nList video:not([data-w]),#pBody video:not([data-w])').forEach(v=>{v.dataset.w=1;vidIO&&vidIO.observe(v)})}
 function embedTweets(){wireVids();document.querySelectorAll('#nList .tweet:not([data-done])').forEach(el=>twIO?twIO.observe(el):renderTweet(el))}
 $('nSearch').addEventListener('submit',e=>{e.preventDefault();const raw=$('nQ').value.trim();if(!raw)return;$('nQ').value='';$('nQ').blur();
@@ -1171,7 +1172,10 @@ $('actList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');i
  else if(b.dataset.a==='fw'){const a=acctOf(it);if(a){if(isFol(a.h))unFollow(a.h);else addFollow(a)}}});
 function feedClick(e){
  if(lpSup){lpSup=false;return}
- const mu=e.target.closest('[data-mute]');if(mu){const v=mu.parentNode.querySelector('video');v.muted=!v.muted;mu.textContent=v.muted?'🔇':'🔊';if(!v.src&&v.dataset.src)v.src=v.dataset.src;v.play().catch(()=>{});return}
+ const mv=e.target.closest('.mv');if(mv){const v=mv.querySelector('video'),mu=mv.querySelector('[data-mute]');if(!v.src&&v.dataset.src)v.src=v.dataset.src;
+  if(e.target.closest('[data-mute]')){v.muted=!v.muted}else if(v.muted){v.muted=false;if(v.paused)v.play().catch(()=>{})}else{if(v.paused)v.play().catch(()=>{});else v.pause()}
+  if(!v.muted)document.querySelectorAll('.mv video').forEach(o=>{if(o!==v){o.muted=true;const b=o.parentNode.querySelector('[data-mute]');if(b)b.textContent='🔇'}});
+  mu.textContent=v.muted?'🔇':'🔊';mv.classList.toggle('paused',v.paused);return}
  const ln=e.target.closest('[data-link]');if(ln){open(ln.dataset.link);return}
  const lk=e.target.closest('[data-like]');if(lk){toggleLike(lk.dataset.like);return}
  const bm=e.target.closest('[data-bm]');if(bm){toggleBm(bm.dataset.bm);return}
