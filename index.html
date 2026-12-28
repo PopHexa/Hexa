@@ -244,6 +244,22 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .src span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ovk{margin-top:10px;font-size:13px;color:var(--sub)}
 .ovk button{color:var(--accent);font-weight:700}
+.kp{margin:2px 0 18px}.kph h2{font-size:28px;font-weight:600;margin:4px 2px 2px;line-height:1.15}.kph small{display:block;color:#9aa0a6;font-size:14px;margin:0 2px 12px}
+.kpc{display:grid;gap:3px;border-radius:18px;overflow:hidden;margin-bottom:14px;height:230px}.kpc.n1{grid-template-columns:1fr}.kpc.n2{grid-template-columns:1.4fr 1fr}.kpc.n3{grid-template-columns:1.4fr 1fr;grid-template-rows:1fr 1fr}.kpc.n3 .kpi:first-child{grid-row:span 2}
+.kpc.n4,.kpc.n5{grid-template-columns:1.6fr 1fr 1fr;grid-template-rows:1fr 1fr}.kpc.n4 .kpi:first-child,.kpc.n5 .kpi:first-child{grid-row:span 2}.kpc.n4 .kpi:last-child{grid-column:span 2}
+.kpi{padding:0;display:block;overflow:hidden;background:#1a1a1c}.kpi img{width:100%;height:100%;object-fit:cover;display:block}
+.kpt{font-size:15px;line-height:1.5;color:#e8eaed;margin:0 2px 12px}.kpw{color:#8ab4f8;font-size:14px;text-decoration:underline;padding:0}
+.kpr{border-top:.5px solid rgba(255,255,255,.14);padding-top:10px;margin:0 2px}.kpr div{font-size:14.5px;line-height:1.45;padding:5px 0;color:#e8eaed}.kpr b{font-weight:700;color:#fff}
+.kpl h3{font-size:16px;font-weight:600;margin:16px 2px 10px}.kpl>div{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:0 2px}.kpl button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#e8eaed;flex:none;width:64px}.kpl span{width:50px;height:50px;border-radius:50%;background:#26272b;display:grid;place-items:center;font-size:20px;font-weight:800}
+.hrow{display:flex;gap:10px;overflow-x:auto;margin:0 -16px 6px;padding:0 16px 4px;scrollbar-width:none}.hrow::-webkit-scrollbar,.kpl>div::-webkit-scrollbar{display:none}
+.vcard{flex:none;width:230px;text-align:left;color:#fff}.vcard .vth{width:100%}.vcard b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;margin-top:6px;line-height:1.3}.vcard small{color:#9aa0a6;font-size:12px}
+.ytm{left:6px;right:auto!important;background:#ff0033!important}
+.scard{flex:none;width:240px;text-align:left;color:#fff;background:#18191b;border-radius:18px;overflow:hidden;padding-bottom:10px}.scard>img{width:100%;height:125px;object-fit:cover;display:block;margin-bottom:8px}.scard small{display:flex;align-items:center;gap:6px;color:#9aa0a6;font-size:12px;padding:0 12px}.scard small img{width:16px;height:16px;border-radius:4px}.scard b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.3;padding:4px 12px}.scard em{font-style:normal;color:#9aa0a6;font-size:12px;padding:0 12px}
+.imstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:18px;overflow:hidden}.imstrip button{padding:0;aspect-ratio:1;background:#1a1a1c;overflow:hidden}.imstrip img{width:100%;height:100%;object-fit:cover;display:block}.imstrip button:nth-child(n+7){display:none}
+.seeall{display:block;width:100%;margin:8px 0 18px;padding:12px;border-radius:999px;background:#26272b;color:#e8eaed;font-size:14.5px;font-weight:600}
+.pas{flex:none;width:100px;text-align:center;color:#e8eaed}.pas img{width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 6px;background:#1a1a1c}.pas b{font-size:12.5px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.igc{display:flex;gap:8px;align-items:flex-start}.igc>div{flex:1;min-width:0}
+.chips2{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}.chips2::-webkit-scrollbar{display:none}.chips2 button{flex:none;padding:8px 14px;border-radius:999px;border:.5px solid rgba(255,255,255,.25);font-size:13.5px;color:#e8eaed}
 .stabs{display:flex;gap:2px;overflow-x:auto;margin:-4px -16px 12px;padding:0 12px;border-bottom:.5px solid rgba(255,255,255,.14);scrollbar-width:none}.stabs::-webkit-scrollbar{display:none}
 .stabs button{flex:none;padding:10px 10px 0;font-size:14.5px;font-weight:600;color:#9aa0a6;display:flex;flex-direction:column;align-items:center;gap:9px}.stabs button::after{content:"";height:3px;width:100%;border-radius:3px 3px 0 0;background:transparent}.stabs button.on{color:#fff}.stabs button.on::after{background:#8ab4f8}
 .stload{padding:40px 10px;text-align:center;color:var(--sub)}
@@ -357,7 +373,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
   <nav id="tools" class="glass">
     <div id="lens"></div>
     <button id="bHome" class="sel" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg></button>
-    <button id="bNews" aria-label="Orbit News"><b class="nN">N</b><i class="ndot"></i></button>
+    <button id="bNews" aria-label="Orbit News" style="display:none"><b class="nN">N</b><i class="ndot"></i></button>
     <button id="bSearch" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     <button id="bTabs" aria-label="Tabs"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/></svg><span id="tcount">1</span></button>
     <button id="bMenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -1288,6 +1304,91 @@ async function laiAnswer(q,ctx,onText,onProg){
  return out}
 
 let searchSeq=0;
+/* ---------- Orbit Search 2: knowledge panel, sharp infinite images, popular videos ---------- */
+const NEWS_ON=false; // Orbit News is hidden but kept: set true and remove style="display:none" on #bNews to bring it back
+const WAPI='https://www.wikidata.org/w/api.php?format=json&origin=*&';
+const CAPI='https://commons.wikimedia.org/w/api.php?format=json&origin=*&';
+const NSFW_NEG=' -nude -naked -nudity -erotic -erotica -sex -sexual -porn -lingerie -topless -genitalia -penis -vagina -breasts -bdsm';
+// wikimedia thumbnails: ask for a sharp standard size; fall back to the original file if the source is smaller
+function wmBig(u,w=500){if(!u)return u;u=u.startsWith('//')?'https:'+u:u;return u.replace(/\/(\d+)px-([^/]+)$/,`/${w}px-$2`)}
+function wmOrig(u){const m=u&&u.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[^/]+)\/thumb\/(.+?)\/\d+px-[^/]+$/);return m?m[1]+'/'+m[2]:u}
+window.imgFix=function(el){if(el.dataset.f){el.closest('.ig,.kpi,.pas,.imstrip>button')?.remove();return}el.dataset.f=1;const o=wmOrig(el.src);if(o!==el.src)el.src=o;else el.closest('.ig,.kpi,.pas,.imstrip>button')?.remove()};
+const wmKey=u=>decodeURIComponent((u||'').split('/').pop().replace(/^\d+px-/,'')).toLowerCase();
+const words=q=>q.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(w=>w.length>1);
+const relevant=(t,q)=>{const tl=(t||'').toLowerCase();const w=words(q);return w.filter(x=>tl.includes(x)).length>=Math.ceil(w.length*0.6)};
+async function wikiPages(q,limit=40){try{const d=await jget(`https://en.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=${limit}`);return (d.pages||[]).filter(p=>!ADULT.test(p.title+' '+(p.description||'')))}catch{return[]}}
+// ---- knowledge panel (Wikidata + Wikipedia), like Google's
+const KP_ROWS=[['P569','Born'],['P570','Died'],['P2048','Height'],['P26','Spouse'],['P451','Partner'],['P40','Children'],['P22','Parents'],['P106','Occupation'],['P69','Education'],['P27','Nationality'],
+ ['P577','Release date'],['P57','Directed by'],['P58','Screenplay'],['P161','Cast'],['P175','Played by'],['P170','Created by'],['P50','Author'],['P86','Music by'],['P2047','Running time'],['P2142','Box office'],['P144','Based on'],
+ ['P571','Founded'],['P112','Founders'],['P169','CEO'],['P159','Headquarters'],['P749','Parent organization'],['P178','Developer'],['P123','Publisher'],['P400','Platforms'],['P136','Genre'],['P264','Record label'],['P527','Members'],
+ ['P17','Country'],['P1082','Population'],['P2046','Area'],['P36','Capital'],['P6','Mayor'],['P35','Head of state'],['P2044','Elevation'],['P54','Team'],['P413','Position']];
+const KP_LINKS=[['P856','Website',u=>u],['P2002','X',v=>'https://x.com/'+v],['P2003','Instagram',v=>'https://www.instagram.com/'+v],['P2397','YouTube',v=>'https://www.youtube.com/channel/'+v],['P7085','TikTok',v=>'https://www.tiktok.com/@'+v],['P2013','Facebook',v=>'https://www.facebook.com/'+v],['P1902','Spotify',v=>'https://open.spotify.com/artist/'+v],['P345','IMDb',v=>'https://www.imdb.com/'+(v.startsWith('nm')?'name':'title')+'/'+v],['P4985','TMDB',v=>'https://www.themoviedb.org/person/'+v]];
+const KP_ICON={Website:'🌐',X:'𝕏',Instagram:'📸',YouTube:'▶️',TikTok:'🎵',Facebook:'f',Spotify:'🎧',IMDb:'🎬',TMDB:'🎞️',Wikipedia:'W'};
+function wdTime(v){if(!v||!v.time)return null;const m=v.time.match(/^([+-])(\d+)-(\d\d)-(\d\d)/);if(!m)return null;const y=+m[2]*(m[1]==='-'?-1:1),mo=+m[3],d=+m[4];
+ const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+ const txt=v.precision>=11&&mo&&d?`${M[mo-1]} ${d}, ${y}`:v.precision===10&&mo?`${M[mo-1]} ${y}`:String(y);return {y,mo,d,txt,date:new Date(Date.UTC(y,(mo||1)-1,d||1))}}
+const ageAt=(a,b)=>{let n=b.getUTCFullYear()-a.getUTCFullYear();if(b.getUTCMonth()<a.getUTCMonth()||(b.getUTCMonth()===a.getUTCMonth()&&b.getUTCDate()<a.getUTCDate()))n--;return n};
+async function knowledge(q,W){
+ const top=W&&W[0];if(!top)return null;const tl=top.t.toLowerCase().replace(/\s*\(.*\)$/,'');const ql=cleanQ(q).toLowerCase();
+ if(!(tl===ql||relevant(top.t,ql)&&words(tl).length<=words(ql).length+2))return null;
+ const sm=await wikiSummary(top.t);if(!sm||sm.type==='disambiguation'||!sm.extract)return null;
+ const kp={title:sm.title.replace(/\s*\(.*\)$/,''),desc:sm.description||'',text:sm.extract,wurl:sm.content_urls?.mobile?.page||top.u,img:sm.originalimage?.source||sm.thumbnail?.source||'',qid:sm.wikibase_item,rows:[],links:[],imgs:[]};
+ if(!kp.qid)return kp;
+ try{const e=(await jget(WAPI+`action=wbgetentities&ids=${kp.qid}&props=claims&languages=en`,7000)).entities[kp.qid];const C=e.claims||{};
+  const vals=p=>(C[p]||[]).filter(c=>c.rank!=='deprecated'&&c.mainsnak?.datavalue).sort((a,b)=>(b.rank==='preferred')-(a.rank==='preferred')).map(c=>c.mainsnak.datavalue);
+  const ids=new Set();for(const [p] of KP_ROWS)vals(p).slice(0,p==='P161'||p==='P175'?6:4).forEach(v=>{if(v.type==='wikibase-entityid')ids.add(v.value.id)});['P19','P20','P25','P31'].forEach(p=>vals(p).slice(0,3).forEach(v=>v.type==='wikibase-entityid'&&ids.add(v.value.id)));
+  (vals('P2048')[0]||vals('P2047')[0]||vals('P2046')[0]||{value:{}}).value.unit&&ids.add((vals('P2048')[0]||vals('P2047')[0]||vals('P2046')[0]).value.unit.split('/').pop());
+  let L={};const idl=[...ids].filter(x=>/^Q\d+$/.test(x));for(let i=0;i<idl.length;i+=50){try{const d=await jget(WAPI+`action=wbgetentities&ids=${idl.slice(i,i+50).join('|')}&props=labels&languages=en`,7000);for(const k in d.entities)L[k]=d.entities[k].labels?.en?.value}catch{}}
+  const lab=v=>v.type==='wikibase-entityid'?L[v.value.id]:v.type==='string'?v.value:v.type==='monolingualtext'?v.value.text:v.type==='time'?wdTime(v.value)?.txt:v.type==='quantity'?(()=>{const a=+v.value.amount;const u=v.value.unit.split('/').pop();const un=L[u]||'';
+   if(/^metre$/.test(un))return a<3?`${a.toFixed(2)} m (${Math.floor(a/0.3048)}′ ${Math.round((a/0.0254)%12)}″)`:`${a.toLocaleString()} m`;if(/minute/.test(un))return `${Math.floor(a/60)?Math.floor(a/60)+'h ':''}${Math.round(a%60)}m`;if(/dollar/.test(un))return '$'+(a>=1e9?(a/1e9).toFixed(1)+' billion':a>=1e6?(a/1e6).toFixed(1)+' million':a.toLocaleString());return a.toLocaleString()+(un&&un!=='1'?' '+un:'')})():null;
+  const born=wdTime(vals('P569')[0]?.value),died=wdTime(vals('P570')[0]?.value);const human=vals('P31').some(v=>v.value?.id==='Q5');
+  for(const [p,name] of KP_ROWS){if(kp.rows.length>=9)break;let txt;
+   if(p==='P569'){if(!born)continue;txt=born.txt+(!died&&human?` (age ${ageAt(born.date,new Date())} years)`:'');const pl=lab(vals('P19')[0]||{});if(pl)txt+=`, ${pl}`}
+   else if(p==='P570'){if(!died)continue;txt=died.txt+(born?` (aged ${ageAt(born.date,died.date)})`:'');const pl=lab(vals('P20')[0]||{});if(pl)txt+=`, ${pl}`}
+   else if(p==='P22'){const ps=[...vals('P22'),...vals('P25')].map(lab).filter(Boolean);if(!ps.length)continue;txt=ps.join(', ')}
+   else{const v=vals(p);if(!v.length)continue;const ls=[...new Set(v.slice(0,p==='P161'||p==='P175'?6:4).map(lab).filter(Boolean))];if(!ls.length)continue;
+    if(p==='P40'&&!v.some(x=>x.type==='wikibase-entityid')){txt=ls[0]}else txt=ls.join(', ')+(v.length>6&&(p==='P161'||p==='P175')?', more':'');
+    if(p==='P577'||p==='P571'){txt=ls[0]}}
+   kp.rows.push([name,txt])}
+  for(const [p,name,f] of KP_LINKS){const v=vals(p)[0];if(v&&v.type==='string')kp.links.push({n:name,u:f(v.value),raw:v.value})}
+  const yt=vals('P2397')[0];if(yt)kp.yt=yt.value;
+ }catch{}
+ return kp}
+function kpHTML(kp,imgs){const col=[kp.img?{t:kp.img,f:kp.img,title:kp.title,u:kp.wurl}:null,...imgs.filter(i=>wmKey(i.t)!==wmKey(kp.img)).slice(0,4)].filter(Boolean);
+ return `<div class="kp"><div class="kph"><h2>${esc(kp.title)}</h2>${kp.desc?`<small>${esc(kp.desc.charAt(0).toUpperCase()+kp.desc.slice(1))}</small>`:''}</div>
+ ${col.length?`<div class="kpc n${Math.min(col.length,5)}">${col.map((i,k)=>`<button class="kpi" data-img='${esc(JSON.stringify(i))}'><img src="${esc(k?i.t:i.t)}" alt="" onerror="imgFix(this)"></button>`).join('')}</div>`:''}
+ <div class="kpt">${esc(kp.text.length>420?kp.text.slice(0,400).replace(/\s+\S*$/,'')+'…':kp.text)} <button class="kpw" data-u="${esc(kp.wurl)}" data-t="${esc(kp.title)}">Wikipedia</button></div>
+ ${kp.rows.length?`<div class="kpr">${kp.rows.map(([n,t])=>`<div><b>${esc(n)}:</b> ${esc(t)}</div>`).join('')}</div>`:''}
+ ${kp.links.length?`<div class="kpl"><h3>Profiles</h3><div>${kp.links.map(l=>`<button data-u="${esc(l.u)}" data-t="${esc(l.n)}"><span>${KP_ICON[l.n]||'🔗'}</span>${esc(l.n)}</button>`).join('')}</div></div>`:''}</div>`}
+// ---- images: wikipedia (sharp) → commons (paged) → openverse (paged) → related topics; infinite
+const IMG={};
+function imgState(q){if(IMG.q!==q){IMG.q=q;IMG.list=[];IMG.seen=new Set();IMG.step=0;IMG.coff=0;IMG.ovp=1;IMG.rel=[];IMG.reli=0;IMG.done=false;IMG.busy=false}return IMG}
+function addImgs(st,arr){const out=[];for(const i of arr){if(!i||!i.t)continue;const k=wmKey(i.t);if(st.seen.has(k)||ADULT.test(i.title||''))continue;st.seen.add(k);st.list.push(i);out.push(i)}return out}
+async function imgsWiki(q){const ps=await wikiPages(q,50);return ps.filter(p=>p.thumbnail?.url).map(p=>({t:wmBig(p.thumbnail.url,500),f:wmBig(p.thumbnail.url,1280),title:p.title,src:'Wikipedia',u:'https://en.wikipedia.org/wiki/'+encodeURIComponent(p.key)}))}
+async function imgsCommons(q,off){const d=await jget(CAPI+`action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q+' filetype:bitmap'+NSFW_NEG)}&gsrlimit=40&gsroffset=${off}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=500`,9000);
+ const ps=Object.values(d.query?.pages||{}).sort((a,b)=>a.index-b.index);return {more:!!d.continue,next:d.continue?.gsroffset,items:ps.filter(p=>p.imageinfo?.[0]?.thumburl&&/jpeg|png|webp/.test(p.imageinfo[0].mime)).map(p=>{const ii=p.imageinfo[0];return {t:ii.thumburl,f:ii.width>1280?ii.thumburl.replace(/\/\d+px-/,'/1280px-'):ii.url,title:p.title.replace(/^File:/,'').replace(/\.\w+$/,'').replace(/_/g,' '),src:'Wikimedia Commons',u:ii.descriptionurl,a:ii.width/ii.height}})}}
+async function imgsOpenverse(q,page){const d=await jget(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=30&page=${page}&mature=false`,8000);return (d.results||[]).filter(r=>!ADULT.test((r.title||'')+' '+(r.tags||[]).map(t=>t.name).join(' '))).map(r=>({t:r.thumbnail||r.url,f:r.url,title:r.title||q,src:r.source||'Openverse',u:r.foreign_landing_url||r.url}))}
+async function moreImgs(q){const st=imgState(q);if(st.busy||st.done)return [];st.busy=true;let got=[];
+ try{for(let guard=0;guard<6&&got.length<16&&!st.done;guard++){
+  if(st.step===0){got.push(...addImgs(st,await imgsWiki(q)));st.step=1}
+  else if(st.step===1){try{const r=await imgsCommons(q,st.coff);got.push(...addImgs(st,r.items));if(r.more&&st.coff<400)st.coff=r.next;else st.step=2}catch{st.step=2}}
+  else if(st.step===2){try{const r=await imgsOpenverse(q,st.ovp);got.push(...addImgs(st,r));if(r.length&&st.ovp<5)st.ovp++;else st.step=3}catch{st.step=3}}
+  else if(st.step===3){if(!st.rel.length)st.rel=(await wikiPages(q,12)).map(p=>p.title).filter(t=>t.toLowerCase()!==q.toLowerCase());
+   if(st.reli<st.rel.length){got.push(...addImgs(st,await imgsWiki(st.rel[st.reli++])))}else st.done=true}}}
+ finally{st.busy=false}return got}
+const igHTML=im=>im.map(i=>`<button class="ig" data-img='${esc(JSON.stringify(i))}'><img src="${esc(i.t)}" alt="" loading="lazy" onerror="imgFix(this)"><small>${esc((i.title||'').slice(0,60))}</small><em>${esc(i.src)}</em></button>`).join('');
+function igPlace(cols,im){const h=igHTML(im);const tmp=document.createElement('div');tmp.innerHTML=h;[...tmp.children].forEach(el=>{const c=cols[0].offsetHeight<=cols[1].offsetHeight?cols[0]:cols[1];c.appendChild(el)})}
+// ---- videos: official YouTube channel (from Wikidata) + most-viewed relevant Dailymotion
+async function ytChannel(id){const d=await jget('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://www.youtube.com/feeds/videos.xml?channel_id='+id),9000);
+ return (d.items||[]).filter(v=>!/\/shorts\//.test(v.link)).map(v=>({id:(v.guid||'').replace('yt:video:',''),title:v.title,th:v.thumbnail,by:d.feed?.title||'YouTube',ts:Date.parse(v.pubDate.replace(' ','T')+'Z'),u:v.link,yt:1}))}
+async function dmVideos(q,short){const f='id,title,thumbnail_480_url,duration,owner.screenname,created_time,views_total';const base=`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&family_filter=true&fields=${f}${short?'&shorter_than=1':'&longer_than=1'}`;
+ const [a,b]=await Promise.all([jget(base+'&sort=visited&limit=40',8000).catch(()=>({})),jget(base+'&sort=relevance&limit=40',8000).catch(()=>({}))]);const seen=new Set();
+ return [...(a.list||[]),...(b.list||[])].filter(v=>{if(seen.has(v.id)||ADULT.test(v.title))return false;seen.add(v.id);return relevant(v.title,q)})
+  .map(v=>({id:v.id,title:v.title,th:v.thumbnail_480_url,dur:v.duration,by:v['owner.screenname'],views:v.views_total,ts:v.created_time*1000,u:`https://www.dailymotion.com/video/${v.id}`}))
+  .sort((x,y)=>Math.log10(1+y.views)-Math.log10(1+x.views))}
+const vidRow=v=>`<button class="vrow" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}${v.yt?'<i class="ytm">▶</i>':''}</div><div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':'Dailymotion'} · ${esc(v.by||'')}${v.views?' · '+fmtN(v.views)+' views':''} · ${ago(v.ts)}</small></div></button>`;
+const vidCard=v=>`<button class="vcard" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}</div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':'Dailymotion'} · ${esc(v.by||'')}</small></button>`;
+const SCTX={};// per-search shared data (knowledge panel etc.)
 /* ---------- search tabs (Images, Videos, Shorts, News, Shopping, Forums, Books, Finance) ---------- */
 const STABS=[['all','All'],['images','Images'],['videos','Videos'],['shorts','Short videos'],['news','News'],['shopping','Shopping'],['forums','Forums'],['books','Books'],['finance','Finance']];
 let stSeq=0;const dur=n=>`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;const fmtN=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':String(n||0);
@@ -1295,15 +1396,25 @@ async function showSTab(k,qs){const A=$('tAll'),O=$('tOther');if(k==='all'){A.hi
  A.hidden=true;O.hidden=false;O.innerHTML='<div class="stload"><span class="spin1"></span> Loading…</div>';const my=++stSeq;
  let h='';try{h=await STAB[k](qs)}catch{h=''}if(my!==stSeq)return;O.innerHTML=h||'<div class="stload">No results for this one. Try another tab.</div>'}
 const STAB={
- async images(q){let im=[];
+ async images(q){const st=imgState(q);const chips=(await wikiPages(q,10)).map(p=>p.title).filter(t=>t.toLowerCase()!==q.toLowerCase()&&t.length<34).slice(0,8);
+  if(!st.list.length)await moreImgs(q);if(!st.list.length)return '';
+  setTimeout(()=>{const cols=document.querySelectorAll('#igc>div');if(cols.length)igPlace(cols,st.list)},0);
+  return `${chips.length?`<div class="chips2">${chips.map(c=>`<button data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}<div class="igc" id="igc"><div></div><div></div></div><div class="stload" id="igMore"><span class="spin1"></span></div>`},
+ async images_old(q){let im=[];
   try{const d=await jget(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=40&mature=false`,8000);im=(d.results||[]).filter(r=>!ADULT.test((r.title||'')+' '+(r.tags||[]).map(t=>t.name).join(' '))).map(r=>({t:r.thumbnail||r.url,f:r.url,title:r.title||q,src:r.source||'',u:r.foreign_landing_url||r.url}))}catch{}
   if(im.length<8){try{const d=await jget(`https://en.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=40`);(d.pages||[]).filter(p=>p.thumbnail&&p.thumbnail.url).forEach(p=>{const t=('https:'+p.thumbnail.url).replace('https:https:','https:');im.push({t,f:t.replace(/\/\d+px-/,'/640px-'),title:p.title,src:'wikipedia',u:'https://en.wikipedia.org/wiki/'+encodeURIComponent(p.key)})})}catch{}}
   if(!im.length)return '';
   return `<div class="igrid">${im.map(i=>`<button class="ig" data-img='${esc(JSON.stringify(i))}'><img src="${esc(i.t)}" alt="" loading="lazy" onerror="this.parentNode.remove()"><small>${esc(i.title.slice(0,50))}</small><em>${esc(i.src)}</em></button>`).join('')}</div>`},
- async videos(q){const d=await jget(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=25&family_filter=true&sort=relevance&fields=id,title,thumbnail_360_url,duration,owner.screenname,created_time,views_total`,8000);
+ async videos(q){const kp=SCTX[q]?.kp;const [yt,dm]=await Promise.all([kp?.yt?ytChannel(kp.yt).catch(()=>[]):[],dmVideos(q,false)]);
+  const ytb=`<button class="vrow yt" data-go="https://m.youtube.com/results?search_query=${encodeURIComponent(q)}"><div class="vth ytb">▶</div><div><b>Watch “${esc(q)}” on YouTube</b><small>Opens YouTube search</small></div></button>`;
+  if(!yt.length&&!dm.length)return ytb;
+  return ytb+(yt.length?`<div class="lbl">From ${esc(yt[0].by)} on YouTube</div>`+yt.slice(0,6).map(vidRow).join(''):'')+(dm.length?`<div class="lbl">Popular videos</div>`+dm.slice(0,30).map(vidRow).join(''):'')},
+ async videos_old(q){const d=await jget(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=25&family_filter=true&sort=relevance&fields=id,title,thumbnail_360_url,duration,owner.screenname,created_time,views_total`,8000);
   const yt=`<button class="vrow yt" data-go="https://m.youtube.com/results?search_query=${encodeURIComponent(q)}"><div class="vth ytb">▶</div><div><b>Search YouTube for “${esc(q)}”</b><small>Opens YouTube</small></div></button>`;
   return yt+(d.list||[]).filter(v=>!ADULT.test(v.title)).map(v=>`<button class="vrow" data-go="https://www.dailymotion.com/embed/video/${v.id}?autoplay=1"><div class="vth"><img src="${esc(v.thumbnail_360_url)}" alt="" loading="lazy"><i>${dur(v.duration)}</i></div><div><b>${esc(v.title)}</b><small>Dailymotion · ${esc(v['owner.screenname']||'')} · ${fmtN(v.views_total)} views · ${ago(v.created_time*1000)}</small></div></button>`).join('')},
- async shorts(q){const d=await jget(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=30&family_filter=true&shorter_than=1&sort=relevance&fields=id,title,thumbnail_360_url,duration,views_total`,8000);
+ async shorts(q){const l=(await dmVideos(q,true)).slice(0,30);if(!l.length)return '';
+  return `<div class="sgrid">${l.map(v=>`<button class="sv" data-go="${esc(v.u)}"><img src="${esc(v.th)}" alt="" loading="lazy"><i>${dur(v.dur)}</i><b>${esc(v.title)}</b><small>${fmtN(v.views)} views</small></button>`).join('')}</div>`},
+ async shorts_old(q){const d=await jget(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=30&family_filter=true&shorter_than=1&sort=relevance&fields=id,title,thumbnail_360_url,duration,views_total`,8000);
   const l=(d.list||[]).filter(v=>!ADULT.test(v.title));if(!l.length)return '';
   return `<div class="sgrid">${l.map(v=>`<button class="sv" data-go="https://www.dailymotion.com/embed/video/${v.id}?autoplay=1"><img src="${esc(v.thumbnail_360_url)}" alt="" loading="lazy"><i>${dur(v.duration)}</i><b>${esc(v.title)}</b><small>${fmtN(v.views_total)} views</small></button>`).join('')}</div>`},
  async news(q){const a=(await Promise.all([gnews(q,q),bing(q,q)])).flat().filter(x=>!ADULT.test(x.text));const seen=new Set();
@@ -1333,10 +1444,34 @@ const STAB={
      return `<div class="crow glass"><img src="${esc(x.image)}" alt=""><div><b>${esc(x.name)}</b><small>${esc(x.symbol.toUpperCase())}</small></div><svg viewBox="0 0 100 32" class="spark ${ch>=0?'up':'dn'}"><polyline points="${pts}"/></svg><div class="cp"><b>$${x.current_price>=1?x.current_price.toLocaleString(undefined,{maximumFractionDigits:2}):x.current_price.toPrecision(3)}</b><small class="${ch>=0?'up':'dn'}">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(2)}%</small></div></div>`}).join('')}}catch{}
   if(!h)h=`<div class="stload">No stock or crypto found for “${esc(q)}”.<br><small>Try a company name like “Apple” or a ticker like “$TSLA”.</small></div>`;
   return h}};
-document.addEventListener('click',e=>{const O=e.target.closest('#tOther');if(!O)return;const im=e.target.closest('[data-img]');
- if(im){const i=JSON.parse(im.dataset.img);const L=document.createElement('div');L.className='lbx';L.innerHTML=`<img src="${esc(i.f)}" alt=""><div class="lbb"><b>${esc(i.title)}</b><button class="pill glass tap" data-v="1">Visit page</button><button class="pill glass tap" data-x="1">Close</button></div>`;
+$('sres').addEventListener('scroll',async()=>{const R=$('sres');const cols=document.querySelectorAll('#igc>div');if(!cols.length||$('tOther').hidden)return;
+ if(R.scrollTop+R.clientHeight<R.scrollHeight-900)return;const q=IMG.q;if(IMG.busy||IMG.done){if(IMG.done&&$('igMore'))$('igMore').textContent='That’s all the images for now';return}
+ const got=await moreImgs(q);if(q!==IMG.q)return;if(got.length)igPlace(cols,got);if(IMG.done&&$('igMore'))$('igMore').textContent='That’s all the images for now'},{passive:true});
+document.addEventListener('click',e=>{const cq=e.target.closest('#sres [data-q]');if(cq){open('orbit:'+encodeURIComponent(cq.dataset.q));return}
+ const sm=e.target.closest('#sres [data-tab]');if(sm){$('stabs').querySelector(`[data-st="${sm.dataset.tab}"]`)?.click();$('sres').scrollTo({top:0});return}
+ const O=e.target.closest('#tOther,#tAll');if(!O)return;const im=e.target.closest('[data-img]');
+ if(im){const i=JSON.parse(im.dataset.img);const L=document.createElement('div');L.className='lbx';L.innerHTML=`<img src="${esc(i.f||i.t)}" alt="" onerror="if(this.src!=='${esc(i.t)}')this.src='${esc(i.t)}'"><div class="lbb"><b>${esc(i.title)}</b><button class="pill glass tap" data-v="1">Visit page</button><button class="pill glass tap" data-x="1">Close</button></div>`;
   L.onclick=ev=>{if(ev.target.closest('[data-v]')){L.remove();open(i.u)}else if(ev.target.closest('[data-x]')||ev.target===L)L.remove()};document.body.appendChild(L);return}
  const g=e.target.closest('[data-go]');if(g)open(g.dataset.go)});
+async function allExtras(qs,my,W,kpP){const ok=()=>my===searchSeq;
+ // knowledge panel + image strip
+ const imP=moreImgs(qs).catch(()=>[]);
+ kpP.then(async kp=>{if(!ok())return;SCTX[qs].kp=kp;const ims=await imP;if(!ok())return;
+  if(kp)$('kpBox').innerHTML=kpHTML(kp,IMG.q===qs?IMG.list:[]);
+  const st=IMG.q===qs?IMG.list:[];if(st.length>=4)$('xImages').innerHTML=`<div class="lbl">Images</div><div class="imstrip">${st.slice(kp?5:0,(kp?5:0)+10).map(i=>`<button data-img='${esc(JSON.stringify(i))}'><img src="${esc(i.t)}" alt="" loading="lazy" onerror="imgFix(this)"></button>`).join('')}</div><button class="seeall" data-tab="images">See more images →</button>`;
+  // videos carousel
+  const [yt,dm]=await Promise.all([kp?.yt?ytChannel(kp.yt).catch(()=>[]):[],dmVideos(qs,false).catch(()=>[])]);if(!ok())return;const vs=[...yt.slice(0,3),...dm.slice(0,5)];
+  if(vs.length)$('xVideos').innerHTML=`<div class="lbl">Videos</div><div class="hrow">${vs.map(vidCard).join('')}</div><button class="seeall" data-tab="videos">See more videos →</button>`});
+ // top stories
+ (async()=>{const a=(await Promise.all([gnews(qs,qs).catch(()=>[]),bing(qs,qs).catch(()=>[])])).flat().filter(x=>!ADULT.test(x.text));if(!ok()||!a.length)return;const seen=new Set();
+  const l=a.filter(x=>{const k=x.text.toLowerCase().slice(0,40);if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>y.ts-x.ts).slice(0,8);
+  $('xStories').innerHTML=`<div class="lbl">Top stories</div><div class="hrow">${l.map(x=>`<button class="scard" data-go="${esc(x.u)}">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}<small><img src="${esc(fav(x.u))}" alt="">${esc(x.handle||x.name)}</small><b>${esc(x.text.split('\n')[0])}</b><em>${ago(x.ts)}</em></button>`).join('')}</div><button class="seeall" data-tab="news">More news →</button>`})();
+ // people also search for
+ (async()=>{let ps=(await wikiPages(qs,16)).filter(p=>p.thumbnail?.url&&p.title.toLowerCase()!==cleanQ(qs).toLowerCase()).slice(1,13);if(!ok()||ps.length<3)return;
+  $('xPAS').innerHTML=`<div class="lbl">People also search for</div><div class="hrow">${ps.map(p=>`<button class="pas" data-q="${esc(p.title)}"><img src="${esc(wmBig(p.thumbnail.url,250))}" alt="" loading="lazy" onerror="imgFix(this)"><b>${esc(p.title)}</b></button>`).join('')}</div>`})();
+ // what people are saying
+ (async()=>{let h='';try{h=await STAB.forums(qs)}catch{}if(!ok()||!h||!/frm/.test(h))return;const t=document.createElement('div');t.innerHTML=h;const rows=[...t.querySelectorAll('.frm')].slice(0,4);
+  $('xForums').innerHTML=`<div class="lbl">What people are saying</div>`+rows.map(r=>r.outerHTML).join('')+`<button class="seeall" data-tab="forums">More discussions →</button>`})()}
 async function runSearch(qs,force){
  const my=++searchSeq; learn(qs,1);
  viewURL='orbit:'+encodeURIComponent(qs); $('vHostT').textContent=qs;$('vHost').classList.add('srch');$('vHost').querySelector('svg').innerHTML='<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>';
@@ -1345,18 +1480,26 @@ async function runSearch(qs,force){
  const key=getKey();
  R.innerHTML=`<div class="stabs" id="stabs">${STABS.map(([k,l],i)=>`<button data-st="${k}" class="${i?'':'on'}">${l}</button>`).join('')}</div>
   <div id="tOther" hidden></div><div id="tAll">
-  <div class="ov glass"><div class="ovh"><div class="sp" id="ovSp"></div>${key||laiOn()?'AI Overview':'Quick answer'}</div><div class="ovt" id="ovT"><div class="sk" style="width:95%"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div><div class="srcs" id="ovS"></div></div>
-  <div class="lbl">Websites</div><div id="resList"><div class="res glass"><div class="sk" style="width:60%"></div><div class="sk"></div></div><div class="res glass"><div class="sk" style="width:50%"></div><div class="sk"></div></div></div></div>`;
+  <div id="kpBox"></div>
+  <div class="ov glass" id="ovBox"><div class="ovh"><div class="sp" id="ovSp"></div>${key||laiOn()?'AI Overview':'Quick answer'}</div><div class="ovt" id="ovT"><div class="sk" style="width:95%"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div><div class="srcs" id="ovS"></div></div>
+  <div class="lbl">Websites</div><div id="resList"><div class="res glass"><div class="sk" style="width:60%"></div><div class="sk"></div></div><div class="res glass"><div class="sk" style="width:50%"></div><div class="sk"></div></div></div>
+  <div id="xStories"></div><div id="xVideos"></div><div id="xImages"></div><div id="resMore"></div><div id="xPAS"></div><div id="xForums"></div></div>`;
+ SCTX[qs]={};
  $('stabs').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;buzz();$('stabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const T=$('stabs');T.scrollTo({left:b.offsetLeft-T.clientWidth/2+b.offsetWidth/2,behavior:'smooth'});showSTab(b.dataset.st,qs)};
  
  $('ovOn')?.addEventListener('click',()=>{$('aiKey').value='';sheet('sAI')});
  const [W,D]=await Promise.all([wiki(cleanQ(qs)),ddg(qs)]);
  if(my!==searchSeq)return;
+ const kpP=knowledge(qs,W).catch(()=>null);
+ allExtras(qs,my,W,kpP);
+ const KP=await Promise.race([kpP,new Promise(r=>setTimeout(()=>r(null),4500))]);if(my!==searchSeq)return;
  // websites
  const seen=new Set(),items=[];
  const add=it=>{if(!it||!it.u)return;const k=it.u.replace(/\/$/,'');if(seen.has(k))return;seen.add(k);items.push(it)};
  if(D){(D.Results||[]).forEach(r=>add({t:r.Text||host(r.FirstURL),u:r.FirstURL,d:'Official site',src:host(r.FirstURL)}));
   if(D.AbstractURL&&!/wikipedia\.org/.test(D.AbstractURL))add({t:D.Heading||host(D.AbstractURL),u:D.AbstractURL,d:D.AbstractText||'',src:D.AbstractSource||host(D.AbstractURL)})}
+ if(KP){KP.links.filter(l=>l.n==='Website').forEach(l=>add({t:KP.title+' – Official site',u:l.u,d:KP.desc,src:host(l.u)}));
+  KP.links.filter(l=>l.n==='IMDb').forEach(l=>add({t:KP.title+' – IMDb',u:l.u,d:'Cast, crew, ratings and trivia',src:'imdb.com'}))}
  W.forEach(add);
  const flat=[];(D?.RelatedTopics||[]).forEach(r=>{if(r.Topics)r.Topics.forEach(x=>flat.push(x));else flat.push(r)});
  flat.slice(0,4).forEach(r=>{if(r.FirstURL&&r.Text)add({t:r.Text.split(' - ')[0].slice(0,80),u:r.FirstURL,d:r.Text,src:'Related'})});
@@ -1364,7 +1507,7 @@ async function runSearch(qs,force){
   {t:`“${qs}” on Reddit`,u:`https://www.reddit.com/search/?q=${encodeURIComponent(qs)}`,d:'What people are saying',src:'reddit.com'},
   {t:`Search Google for “${qs}”`,u:`https://www.google.com/search?q=${encodeURIComponent(qs)}`,d:'Full web results',src:'google.com'}];
  const resHTML=it=>`<button class="res glass" data-u="${esc(it.u)}" data-t="${esc(it.t)}">${it.img?`<img class="thumb" src="${esc(it.img)}" alt="" onerror="this.remove()">`:''}<div class="rh"><img src="${esc(fav(it.u))}" alt="" onerror="this.style.visibility='hidden'">${esc(it.src||host(it.u))}</div><b>${esc(it.t)}</b>${it.d?`<p>${esc(it.d)}</p>`:''}</button>`;
- $('resList').innerHTML=items.map(resHTML).join('')+extra.map(resHTML).join('');
+ const all=[...items,...extra];$('resList').innerHTML=all.slice(0,3).map(resHTML).join('');$('resMore').innerHTML=all.slice(3).map(resHTML).join('');
  // overview
  const T=$('ovT'),Sp=$('ovSp'),Src=$('ovS');
  const srcChips=list=>list.slice(0,6).map(x=>`<button class="src glass" data-u="${esc(x.u)}" data-t="${esc(x.t)}"><img src="${esc(fav(x.u))}" alt="" onerror="this.style.display='none'"><span>${esc(x.t)}</span></button>`).join('');
@@ -1378,6 +1521,7 @@ async function runSearch(qs,force){
    catch(e){if(my!==searchSeq)return}
   }
   T.innerHTML=qa.html; Src.innerHTML=srcChips(qa.from||[]); Sp.classList.add('done')};
+ if(KP&&!key&&!laiOn()){$('ovBox').remove();return}
  if(!key){await fallback();return}
  try{const g=await gemini(qs,key); if(my!==searchSeq)return;
   if(!g.text)throw new Error('Empty answer');
