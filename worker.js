@@ -1,5 +1,5 @@
 // Orbit Search server — paste this whole file into a Cloudflare Worker.
-// It lets Orbit (your browser app) read Bing's web, image and video results.
+// It lets Orbit (your browser app) read Bing's web, image and video results, Pinterest pins and YouTube search.
 // SafeSearch is always on (strict). Only Bing search pages are fetched — it is not an open proxy.
 
 const ALLOWED = ['https://pophexa.github.io', 'http://localhost:8765'];
@@ -29,31 +29,61 @@ async function images(q, first) {
   return out;
 }
 
-// Pinterest pins (Pinterest's own search; falls back to Bing images of Pinterest)
+// Pinterest pins (Pinterest's own search, ~24 per page, endless with bookmarks; falls back to Bing images of Pinterest)
+const DESK = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+async function pinPage(q, bookmark) {
+  const data = { options: { query: q, scope: 'pins', page_size: 25, rs: 'typed', bookmarks: bookmark ? [bookmark] : [] }, context: {} };
+  const src = '/search/pins/?q=' + encodeURIComponent(q) + '&rs=typed';
+  const r = await fetch(`https://www.pinterest.com/resource/BaseSearchResource/get/?source_url=${encodeURIComponent(src)}&data=${encodeURIComponent(JSON.stringify(data))}`,
+    { headers: { 'user-agent': DESK, accept: 'application/json', 'x-requested-with': 'XMLHttpRequest', 'x-pinterest-pws-handler': 'www/search/[scope].js', 'x-pinterest-source-url': src } });
+  if (!r.ok) throw new Error('pinterest ' + r.status);
+  const d = await r.json(); const out = [];
+  for (const x of d?.resource_response?.data?.results || []) {
+    const im = x.images || {}; const big = (im['736x'] || im.orig || im['474x'] || {}).url; const th = (im['474x'] || im['236x'] || {}).url || big;
+    if (!big || x.is_promoted || x.promoter) continue;
+    out.push({ t: th, f: big, title: strip(x.grid_title || x.title || x.description || q).slice(0, 120), u: 'https://www.pinterest.com/pin/' + x.id + '/', src: 'Pinterest' });
+  }
+  return { out, next: d?.resource_response?.bookmark || null };
+}
 async function pins(q, bookmark) {
-  const out = [];
+  let out = [], next = bookmark || null;
   try {
-    const data = { options: { query: q, scope: 'pins', page_size: 50, bookmarks: bookmark ? [bookmark] : [] }, context: {} };
-    const src = '/search/pins/?q=' + encodeURIComponent(q);
-    const r = await fetch(`https://www.pinterest.com/resource/BaseSearchResource/get/?source_url=${encodeURIComponent(src)}&data=${encodeURIComponent(JSON.stringify(data))}`,
-      { headers: { 'user-agent': UA, accept: 'application/json', 'x-requested-with': 'XMLHttpRequest', 'x-pinterest-pws-handler': 'www/search/[scope].js' } });
-    if (r.ok) {
-      const d = await r.json();
-      for (const x of d?.resource_response?.data?.results || []) {
-        const im = x.images || {}; const big = (im['736x'] || im.orig || im['474x'] || {}).url; const th = (im['474x'] || im['236x'] || {}).url || big;
-        if (!big || x.is_promoted) continue;
-        out.push({ t: th, f: big, title: strip(x.grid_title || x.title || x.description || q).slice(0, 120), u: 'https://www.pinterest.com/pin/' + x.id + '/', src: 'Pinterest' });
-      }
-      if (out.length && bookmark) return { results: out, next: d?.resource_response?.bookmark || null };
-      if (out.length) {
-        const seen = new Set(out.map(i => i.f.split('/').pop()));
-        const more = (await images(q + ' pinterest', 0).catch(() => [])).filter(i => /pinimg\.com/.test(i.f) && !seen.has(i.f.split('/').pop())).map(i => ({ ...i, src: 'Pinterest' }));
-        return { results: out.concat(more), next: d?.resource_response?.bookmark || null };
-      }
-    }
+    for (let i = 0; i < (bookmark ? 2 : 3); i++) { const p = await pinPage(q, next); out = out.concat(p.out); next = p.next; if (!next) break; }
   } catch {}
+  if (out.length) return { results: out, next };
   const b = (await images(q + ' pinterest', 0)).filter(i => /pinimg\.com/.test(i.f)).map(i => ({ ...i, src: 'Pinterest' }));
   return { results: b, next: null };
+}
+
+// YouTube search (sort: relevance | popular | recent), endless with continuation tokens
+const YTSORT = { popular: 'CAM%3D', recent: 'CAI%3D' };
+async function yt(q, sort, cont) {
+  const body = { context: { client: { clientName: 'WEB', clientVersion: '2.20241201.00.00', hl: 'en', gl: 'US' } } };
+  if (cont) body.continuation = cont; else { body.query = q; if (YTSORT[sort]) body.params = decodeURIComponent(YTSORT[sort]); }
+  const r = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': DESK }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('youtube ' + r.status);
+  const d = await r.json(); const out = []; let next = null;
+  const txt = o => o ? (o.simpleText || (o.runs || []).map(x => x.text).join('')) : '';
+  const walk = o => {
+    if (Array.isArray(o)) { o.forEach(walk); return; }
+    if (!o || typeof o !== 'object') return;
+    if (o.videoRenderer) {
+      const v = o.videoRenderer; const own = (v.ownerText?.runs || [])[0] || {};
+      out.push({ id: v.videoId, title: txt(v.title), views: txt(v.viewCountText), ago: txt(v.publishedTimeText), dur: txt(v.lengthText), ch: own.text || '', chId: own.navigationEndpoint?.browseEndpoint?.browseId || '', live: !!(v.badges || []).some(b => /LIVE/.test(JSON.stringify(b))) });
+      return;
+    }
+    if (o.shortsLockupViewModel) {
+      const v = o.shortsLockupViewModel; const id = v.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId;
+      const om = v.overlayMetadata || {}; const acc = v.accessibilityText || '';
+      if (id) out.push({ id, title: om.primaryText?.content || acc.replace(/, [\d.,]+[KMB]?\s*(million|billion|thousand)?\s*views.*$/i, ''), views: om.secondaryText?.content || '', ago: '', dur: '', ch: '', chId: '', short: true });
+      return;
+    }
+    if (o.reelItemRenderer) { const v = o.reelItemRenderer; out.push({ id: v.videoId, title: txt(v.headline), views: txt(v.viewCountText), ago: '', dur: '', ch: '', chId: '', short: true }); return; }
+    if (o.continuationCommand && !next) next = o.continuationCommand.token;
+    for (const k in o) walk(o[k]);
+  };
+  walk(d);
+  return { results: out, next };
 }
 
 async function videos(q, first) {
@@ -95,8 +125,9 @@ export default {
     const first = Math.max(0, Math.min(1000, +u.searchParams.get('first') || 0));
     try {
       if (type === 'ping') return new Response(JSON.stringify({ ok: true, orbit: 1 }), { headers: cors });
-      if (!q) return new Response(JSON.stringify({ error: 'missing q' }), { status: 400, headers: cors });
+      if (!q && !u.searchParams.get('cont')) return new Response(JSON.stringify({ error: 'missing q' }), { status: 400, headers: cors });
       let data;
+      if (type === 'yt') { const r = await yt(q, u.searchParams.get('sort') || '', u.searchParams.get('cont') || ''); return new Response(JSON.stringify({ ok: true, results: r.results, next: r.next }), { headers: cors }); }
       if (type === 'pins') { const r = await pins(q, u.searchParams.get('bookmark') || ''); return new Response(JSON.stringify({ ok: true, results: r.results, next: r.next }), { headers: cors }); }
       if (type === 'images') data = await images(q, first);
       else if (type === 'videos') data = await videos(q, first);
