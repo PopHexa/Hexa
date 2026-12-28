@@ -453,6 +453,18 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
   <form id="aiForm"><label class="field">Gemini API key<input id="aiKey" type="password" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   <button class="btn glass tap" type="submit">Save</button></form>
   <p class="hint">The key is kept only on this phone.</p>
+  <div class="card glass" id="srvCard" style="padding:16px 16px 14px;margin:18px 0 6px">
+    <b style="font-size:16px">Orbit server</b> <span class="hint" style="margin:0">· Google-level images, videos & websites</span>
+    <p class="hint" style="margin:6px 0 10px" id="srvState">Your own free mini-server on Cloudflare. About 5 minutes, all from Safari:</p>
+    <ol class="hint" style="margin:0 0 10px;padding-left:18px;line-height:1.7">
+      <li>Tap <b>Copy server code</b> below</li>
+      <li>Open <b>dash.cloudflare.com/sign-up</b> and make a free account</li>
+      <li>Go to <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Start with Hello World</b>, name it <b>orbit</b>, tap <b>Deploy</b></li>
+      <li>Tap <b>Edit code</b>, select everything, delete it, paste the code, tap <b>Deploy</b></li>
+      <li>Copy your worker link (like <b>orbit.yourname.workers.dev</b>) and paste it below</li></ol>
+    <button class="btn glass tap" id="srvCopy" type="button" style="margin-bottom:10px">Copy server code</button>
+    <form id="srvForm"><label class="field">Server link<input id="srvUrl" placeholder="https://orbit.yourname.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"></label><button class="btn glass tap" type="submit">Save &amp; test</button></form>
+  </div>
   <div class="card glass" id="boostCard" style="padding:16px 16px 14px;margin:18px 0 6px">
     <b style="font-size:16px">Search boost</b> <span class="hint" style="margin:0">· free, more websites</span>
     <p class="hint" style="margin:6px 0 10px">Orbit gets web results from Bing through a free service called rss2json. Without a key it only allows a few new searches a day. A free key (just an email) gives 10,000 a day and 3 pages of results per search.</p>
@@ -787,6 +799,11 @@ $('wpFile').addEventListener('change',e=>{
 /* ---------- Orbit Search ---------- */
 const getKey=()=>store.get('aikey','');
 $('mAI').onclick=()=>{sheet('sMenu',false);$('aiKey').value=getKey();laiUI();sheet('sAI')};
+$('srvCopy').onclick=async()=>{try{const code=await (await fetch('worker.js',{cache:'no-store'})).text();await navigator.clipboard.writeText(code);toast('Server code copied ✓')}catch{toast('Could not copy. Open pophexa.github.io/Hexa/worker.js and copy it')}};
+$('srvForm').addEventListener('submit',async e=>{e.preventDefault();let u=$('srvUrl').value.trim().replace(/\/+$/,'');if(u&&!/^https?:\/\//.test(u))u='https://'+u;
+ if(!u){store.set('srv','');toast('Orbit server off');return}
+ try{const d=await jget(u+'/?type=ping',8000);if(!d.ok)throw 0;store.set('srv',u);Object.keys(ENT).forEach(k=>delete ENT[k]);Object.keys(localStorage).filter(x=>x.startsWith('ent:')).forEach(x=>localStorage.removeItem(x));sheet('sAI',false);toast('Orbit server connected ✓')}
+ catch{toast('That link didn’t answer. Check the link and that you tapped Deploy')}});
 $('boostForm').addEventListener('submit',e=>{e.preventDefault();store.set('r2jkey',$('boostKey').value.trim());sheet('sAI',false);toast(store.get('r2jkey','')?'Search boost on':'Search boost off');Object.keys(ENT).forEach(k=>delete ENT[k])});
 $('aiForm').addEventListener('submit',e=>{e.preventDefault();store.set('aikey',$('aiKey').value.trim());sheet('sAI',false);toast(getKey()?'AI overviews on':'AI overviews off');if(viewURL&&viewURL.startsWith('orbit:'))runSearch(decodeURIComponent(viewURL.slice(6)),true)});
 const fav=u=>`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host(u))}&sz=64`;
@@ -1337,6 +1354,14 @@ function wdTime(v){if(!v||!v.time)return null;const m=v.time.match(/^([+-])(\d+)
  const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
  const txt=v.precision>=11&&mo&&d?`${M[mo-1]} ${d}, ${y}`:v.precision===10&&mo?`${M[mo-1]} ${y}`:String(y);return {y,mo,d,txt,date:new Date(Date.UTC(y,(mo||1)-1,d||1))}}
 const ageAt=(a,b)=>{let n=b.getUTCFullYear()-a.getUTCFullYear();if(b.getUTCMonth()<a.getUTCMonth()||(b.getUTCMonth()===a.getUTCMonth()&&b.getUTCDate()<a.getUTCDate()))n--;return n};
+// ---- your own Orbit server (Cloudflare Worker) — real Bing images, videos & web
+const SRV=()=>store.get('srv','');
+const SCACHE={};
+async function srvGet(type,q,first=0){const u=SRV();if(!u)return [];const k=type+'|'+q+'|'+first;if(SCACHE[k])return SCACHE[k];
+ try{const d=await jget(`${u}/?type=${type}&q=${encodeURIComponent(q)}&first=${first}`,10000);return SCACHE[k]=(d.results||[])}catch{return []}}
+const safeR=x=>!BADWEB.test((x.u||'')+' '+(x.f||'')+' '+(x.title||x.t||''))&&!ADULT.test((x.title||x.t||'')+' '+(x.d||''));
+const durS=t=>{const p=String(t||'').split(':').map(Number);return p.some(isNaN)?0:p.reduce((a,b)=>a*60+b,0)};
+async function srvVideos(q){return (await srvGet('videos',q)).filter(safeR).map(v=>({id:v.yt||v.u,title:v.title,th:v.th,u:v.u,yt:!!v.yt,dur:durS(v.dur),by:v.yt?'':host(v.u),ts:0}))}
 // ---- whole-web results (Bing RSS through rss2json), strictly filtered
 const BADWEB=/porn|xxx|\bsex|nsfw|fetish|hentai|onlyfans|escort|nude|naked|camgirl|erotic|xvideos|xhamster|redtube|brazzers|chaturbate|stripchat|pornhub|r34|rule34|milf|boob|nsfw/i;
 const FCACHE={};
@@ -1345,7 +1370,7 @@ async function feedItems(url){if(FCACHE[url])return FCACHE[url];const k='fc:'+ur
  if(!items.length){try{const d=await jget('https://api.allorigins.win/get?url='+encodeURIComponent(url),6000);const x=new DOMParser().parseFromString(d.contents||'','text/xml');
   items=[...x.querySelectorAll('item')].map(i=>({title:i.querySelector('title')?.textContent||'',link:i.querySelector('link')?.textContent||'',description:i.querySelector('description')?.textContent||'',pubDate:i.querySelector('pubDate')?.textContent||''}))}catch{}}
  if(items.length){FCACHE[url]=items;try{localStorage.setItem(k,JSON.stringify({at:Date.now(),items}))}catch{try{Object.keys(localStorage).filter(x=>x.startsWith('fc:')).forEach(x=>localStorage.removeItem(x))}catch{}}}return items}
-async function bingWeb(q){const u=f=>`https://www.bing.com/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict&setlang=en${f?'&first='+f:''}`;
+async function bingWeb(q){if(SRV()){const r=(await srvGet('web',q)).map(x=>({t:x.t,u:x.u,d:x.d,src:host(x.u)}));if(r.length){const bad=r.filter(x=>!safeR(x)).length;return bad>r.length*0.25?[]:r.filter(safeR)}}const u=f=>`https://www.bing.com/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict&setlang=en${f?'&first='+f:''}`;
  const it=(await Promise.all(store.get('r2jkey','')?[feedItems(u(0)),feedItems(u(11)),feedItems(u(21))]:[feedItems(u(0))])).flat();
  const l=it.filter(x=>x.link&&!/bing\.com/.test(x.link)).map(x=>({t:x.title,u:x.link,d:(x.description||'').replace(/<[^>]+>/g,''),src:host(x.link)}));
  const bad=l.filter(x=>BADWEB.test(x.u+' '+x.t+' '+x.d)||ADULT.test(x.t+' '+x.d)).length;if(bad>l.length*0.25)return [];
@@ -1357,7 +1382,7 @@ function fandomPick(q,web){const c=[];const ql=q.toLowerCase();web.forEach((r,i)
   if(!relevant(bare,q))return;c.push({w:m[1],t,sc:(bare.toLowerCase()===ql?3:0)+(t===bare?2:0)+(m[1]==='youtube'?2:0)-i*0.1})});c.sort((a,b)=>b.sc-a.sc);return c[0]||null}
 async function fandomFind(q,web,pre){let f=fandomPick(q,web);if(f)return f;
  const r=pre?await pre:await Promise.all(FANDOMS.map(w=>jget(`https://${w}.fandom.com/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&format=json&origin=*`,6000).then(d=>({w,t:d.query?.search?.[0]?.title})).catch(()=>({}))));
- const ql=q.toLowerCase();return r.find(x=>x.t&&x.t.toLowerCase()===ql)||r.find(x=>x.t&&relevant(x.t,q)&&words(x.t).length<=words(q).length+1)||null}
+ const ql=q.toLowerCase();return r.find(x=>x.t&&x.t.toLowerCase()===ql)||null}
 async function fandomPage(f){const d=await jget(`https://${f.w}.fandom.com/api.php?action=parse&page=${encodeURIComponent(f.t)}&prop=text&redirects=1&disablelimitreport=1&format=json&origin=*`,9000);
  const html=d.parse?.text?.['*']||'';const doc=new DOMParser().parseFromString(html,'text/html');doc.querySelectorAll('sup,.reference,style,script').forEach(x=>x.remove());
  const rows=[],seenL=new Set();const SKIP=/^(handle|schedule|status|other media|pronouns|videos|style|channel|current|previous|twitter.*|x|facebook|instagram.*|tiktok|twitch|threads|website|discord|subreddit)$/i;
@@ -1425,7 +1450,7 @@ function entity(q){if(ENT[q])return ENT[q];
  // youtube channels: from wikidata + any channel link in web results
  const chans=new Set(kp?.yt||[]);web.forEach(r=>{const m=r.u.match(/youtube\.com\/channel\/(UC[\w-]{22})/);if(m)chans.add(m[1])});
  let out={W,web,kp,fd,chans:[...chans]};
- if(!kp&&!fd&&words(cq).length>1){const ws=cq.split(/\s+/);for(let n=ws.length-1;n>=1;n--){const bq=ws.slice(0,n).join(' ');const B=await entity(bq);if(B.kp||B.fd){out={...B,web:web.length?web:B.web,baseQ:bq,mod:ws.slice(n).join(' ')};break}}}if(web.length||kp)try{localStorage.setItem('ent:'+q.toLowerCase(),JSON.stringify({at:Date.now(),e:out}))}catch{}
+ if(!kp&&!fd&&words(cq).length>1){const ws=cq.split(/\s+/);for(let n=ws.length-1;n>=1;n--){const bq=ws.slice(0,n).join(' ');if(!/[a-z]{3}/i.test(bq))continue;const B=await entity(bq);const nm=(B.fd?.title||B.kp?.title||'').toLowerCase();if((B.kp||B.fd)&&nm.replace(/\s*\(.*\)$/,'')===bq.toLowerCase()){out={...B,web:web.length?web:B.web,baseQ:bq,mod:ws.slice(n).join(' ')};break}}}if(web.length||kp)try{localStorage.setItem('ent:'+q.toLowerCase(),JSON.stringify({at:Date.now(),e:out}))}catch{}
  return out})()}
 async function entVideos(q){const E=await entity(q);const out=[],seen=new Set();const push=v=>{if(v&&v.id&&!seen.has(v.id)){seen.add(v.id);out.push(v)}};
  const ch=(await Promise.all(E.chans.slice(0,3).map(c=>ytChannelAll(c).catch(()=>[])))).flat();
@@ -1450,7 +1475,7 @@ function kpHTML(kp,imgs){const col=[kp.img?{t:kp.img,f:kp.img,title:kp.title,u:k
  ${kp.links.length?`<div class="kpl"><h3>Profiles</h3><div>${kp.links.map(l=>`<button data-u="${esc(l.u)}" data-t="${esc(l.n)}"><span><img src="https://www.google.com/s2/favicons?domain=${esc(LOGO_DOM[l.n]||host(l.u))}&sz=128" alt="" onerror="this.replaceWith(document.createTextNode('${KP_ICON[l.n]||'🔗'}'))"></span>${esc(l.n)}</button>`).join('')}</div></div>`:''}</div>`}
 // ---- images: wikipedia (sharp) → commons (paged) → openverse (paged) → related topics; infinite
 const IMG={};
-function imgState(q){if(IMG.q!==q){IMG.q=q;IMG.list=[];IMG.order=[];IMG.shown=0;IMG.fw=null;IMG.fi=0;IMG.fcont=null;IMG.fpages=0;IMG.yt=null;IMG.later=null;IMG.seen=new Set();IMG.step=0;IMG.coff=0;IMG.ovp=1;IMG.rel=[];IMG.reli=0;IMG.done=false;IMG.busy=false}return IMG}
+function imgState(q){if(IMG.q!==q){IMG.q=q;IMG.list=[];IMG.order=[];IMG.shown=0;IMG.fw=null;IMG.fi=0;IMG.fcont=null;IMG.fpages=0;IMG.yt=null;IMG.later=null;IMG.bf=0;IMG.srvDone=0;IMG.srvTurn=0;IMG.seen=new Set();IMG.step=0;IMG.coff=0;IMG.ovp=1;IMG.rel=[];IMG.reli=0;IMG.done=false;IMG.busy=false}return IMG}
 function addImgs(st,arr){const out=[];for(const i of arr){if(!i||!i.t)continue;const k=wmKey(i.t);if(st.seen.has(k)||ADULT.test(i.title||''))continue;st.seen.add(k);st.list.push(i);out.push(i)}return out}
 async function imgsWiki(q){const ps=await wikiPages(q,50);return ps.filter(p=>p.thumbnail?.url).map(p=>({t:wmBig(p.thumbnail.url,500),f:wmBig(p.thumbnail.url,1280),title:p.title,src:'Wikipedia',u:'https://en.wikipedia.org/wiki/'+encodeURIComponent(p.key)}))}
 async function imgsCommons(q,off){const d=await jget(CAPI+`action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q+' filetype:bitmap'+NSFW_NEG)}&gsrlimit=40&gsroffset=${off}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=500`,9000);
@@ -1469,11 +1494,13 @@ function syncGrid(q){const st=IMG;if(st.q!==q)return;const cols=document.querySe
 async function moreImgs1(q0,st){let got=[];let q=q0;
  try{const E=await entity(q0);if(E.baseQ)q=E.baseQ;const rel=x=>x.filter(i=>relevant(i.title||'',q));
   for(let guard=0;guard<8&&got.length<20&&!st.done;guard++){
+  if(SRV()&&st.step!==0&&!st.srvDone&&!st.srvTurn){st.srvTurn=1;st.bf=st.bf||0;const r=(await srvGet('images',q0,st.bf)).filter(safeR);const g=addImgs(st,r.map(i=>({...i,title:i.title||q0,src:i.src||'Bing'})));got.push(...g);st.bf+=35;if(!r.length||st.bf>700)st.srvDone=1;if(g.length)continue}
+  st.srvTurn=0;
   if(st.step===0){const first=[];if(E.kp?.img)first.push({t:E.kp.img,f:E.kp.img,title:E.kp.title,src:E.kp.wsrc||'Wikipedia',u:E.kp.wurl});if(E.fd?.img&&E.fd.img!==E.kp?.img)first.push({t:E.fd.img,f:E.fd.img,title:E.fd.title,src:'Fandom',u:E.fd.url});got.push(...addImgs(st,first));st.step=2;st.foff=0;st.after2=1}
   else if(st.step===1){if(!st.fw){st.fw=[...new Set([...(E.fd?[E.fd.w]:[]),...fandomAll(cleanQ(q),E.web)])];st.fi=0}const w=st.fw[st.fi];if(!w){st.step=3;continue}
    const ded=words(q).some(x=>x.length>3&&w.replace(/-/g,'').includes(x));
    try{if(ded){const r=await imgsFandomAll(w,st.fcont);got.push(...addImgs(st,r.items));st.fcont=r.next;if(!r.next||st.fpages++>12){st.fi++;st.fcont=null;st.fpages=0}}
-    else{const r=await imgsFandom(w,cleanQ(q),st.foff);got.push(...addImgs(st,r.items));if(r.more&&st.foff<600)st.foff=r.next;else{st.fi++;st.foff=0}}}catch{st.fi++;st.foff=0;st.fcont=null}}
+    else{const r=await imgsFandom(w,cleanQ(q),st.foff);got.push(...addImgs(st,r.items.filter(i=>relevant(i.title,q))));if(r.more&&st.foff<600)st.foff=r.next;else{st.fi++;st.foff=0}}}catch{st.fi++;st.foff=0;st.fcont=null}}
   else if(st.step===2){const v=await entVideos(q);st.yt=[...v.long,...v.short].map(x=>({t:x.th,f:x.th.replace('hqdefault','maxresdefault'),title:E.kp?.title||x.title,src:'YouTube',u:x.u}));
    got.push(...addImgs(st,avatarsFor(E.kp).slice(0,1)));if(E.fd){try{const all=await imgsFandomPage(E.fd);const near=t=>{t=(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');return words(q).some(w=>w.length>3&&(t.includes(w)||t.includes(w.slice(0,5))||t.includes(w.slice(-5))))};got.push(...addImgs(st,all.filter(i=>near(i.title))));st.later=(st.later||[]).concat(all.filter(i=>!near(i.title)))}catch{}}st.step=st.after2?1:3;st.after2=0}
   else if(st.step===3){got.push(...addImgs(st,(await imgsWiki(q)).filter(i=>relevant(i.title,q))));st.step=4}
@@ -1497,8 +1524,8 @@ async function dmVideos(q,short){const f='id,title,thumbnail_480_url,duration,ow
  return [...(a.list||[]),...(b.list||[])].filter(v=>{if(seen.has(v.id)||ADULT.test(v.title))return false;seen.add(v.id);return relevant(v.title,q)})
   .map(v=>({id:v.id,title:v.title,th:v.thumbnail_480_url,dur:v.duration,by:v['owner.screenname'],views:v.views_total,ts:v.created_time*1000,u:`https://www.dailymotion.com/video/${v.id}`}))
   .sort((x,y)=>Math.log10(1+y.views)-Math.log10(1+x.views))}
-const vidRow=v=>`<button class="vrow" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}${v.yt?'<i class="ytm">▶</i>':''}</div><div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':'Dailymotion'} · ${esc(v.by||'')}${v.views?' · '+fmtN(v.views)+' views':''}${v.ts?' · '+ago(v.ts):''}</small></div></button>`;
-const vidCard=v=>`<button class="vcard" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}</div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':'Dailymotion'} · ${esc(v.by||'')}</small></button>`;
+const vidRow=v=>`<button class="vrow" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}${v.yt?'<i class="ytm">▶</i>':''}</div><div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':'Dailymotion'}${v.by?' · '+esc(v.by):''}${v.views?' · '+fmtN(v.views)+' views':''}${v.ts?' · '+ago(v.ts):''}</small></div></button>`;
+const vidCard=v=>`<button class="vcard" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}</div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':'Dailymotion'}${v.by?' · '+esc(v.by):''}</small></button>`;
 const SCTX={};// per-search shared data (knowledge panel etc.)
 /* ---------- search tabs (Images, Videos, Shorts, News, Shopping, Forums, Books, Finance) ---------- */
 const STABS=[['all','All'],['images','Images'],['videos','Videos'],['shorts','Short videos'],['news','News'],['shopping','Shopping'],['forums','Forums'],['books','Books'],['finance','Finance']];
@@ -1518,14 +1545,14 @@ const STAB={
   if(im.length<8){try{const d=await jget(`https://en.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=40`);(d.pages||[]).filter(p=>p.thumbnail&&p.thumbnail.url).forEach(p=>{const t=('https:'+p.thumbnail.url).replace('https:https:','https:');im.push({t,f:t.replace(/\/\d+px-/,'/640px-'),title:p.title,src:'wikipedia',u:'https://en.wikipedia.org/wiki/'+encodeURIComponent(p.key)})})}catch{}}
   if(!im.length)return '';
   return `<div class="igrid">${im.map(i=>`<button class="ig" data-img='${esc(JSON.stringify(i))}'><img src="${esc(i.t)}" alt="" loading="lazy" onerror="this.parentNode.remove()"><small>${esc(i.title.slice(0,50))}</small><em>${esc(i.src)}</em></button>`).join('')}</div>`},
- async videos(q){const [ev,dm]=await Promise.all([entVideos(q).catch(()=>({long:[]})),dmVideos(q,false)]);const yt=await Promise.all(ev.long.slice(0,30).map(ytTitle));
+ async videos(q){const [ev,dm,sv]=await Promise.all([entVideos(q).catch(()=>({long:[]})),dmVideos(q,false),srvVideos(q)]);const seenV=new Set(sv.map(v=>v.id));const yt=[...sv,...(await Promise.all(ev.long.slice(0,30).map(ytTitle))).filter(v=>!seenV.has(v.id))];
   const ytb=`<button class="vrow yt" data-go="https://m.youtube.com/results?search_query=${encodeURIComponent(q)}"><div class="vth ytb">▶</div><div><b>Watch “${esc(q)}” on YouTube</b><small>Opens YouTube search</small></div></button>`;
   if(!yt.length&&!dm.length)return ytb;
   return ytb+(yt.length?`<div class="lbl">YouTube</div>`+yt.map(vidRow).join(''):'')+(dm.length?`<div class="lbl">Popular videos</div>`+dm.slice(0,30).map(vidRow).join(''):'')},
  async videos_old(q){const d=await jget(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=25&family_filter=true&sort=relevance&fields=id,title,thumbnail_360_url,duration,owner.screenname,created_time,views_total`,8000);
   const yt=`<button class="vrow yt" data-go="https://m.youtube.com/results?search_query=${encodeURIComponent(q)}"><div class="vth ytb">▶</div><div><b>Search YouTube for “${esc(q)}”</b><small>Opens YouTube</small></div></button>`;
   return yt+(d.list||[]).filter(v=>!ADULT.test(v.title)).map(v=>`<button class="vrow" data-go="https://www.dailymotion.com/embed/video/${v.id}?autoplay=1"><div class="vth"><img src="${esc(v.thumbnail_360_url)}" alt="" loading="lazy"><i>${dur(v.duration)}</i></div><div><b>${esc(v.title)}</b><small>Dailymotion · ${esc(v['owner.screenname']||'')} · ${fmtN(v.views_total)} views · ${ago(v.created_time*1000)}</small></div></button>`).join('')},
- async shorts(q){const ev=await entVideos(q).catch(()=>({short:[]}));const l=[...ev.short.map(v=>({...v,views:0,dur:0})),...(await dmVideos(q,true))].slice(0,40);if(!l.length)return '';
+ async shorts(q){const ev=await entVideos(q).catch(()=>({short:[]}));const sv=(await srvVideos(q)).filter(v=>v.dur&&v.dur<=75);const l=[...sv.map(v=>({...v,views:0})),...ev.short.map(v=>({...v,views:0,dur:0})),...(await dmVideos(q,true))].slice(0,40);if(!l.length)return '';
   return `<div class="sgrid">${l.map(v=>`<button class="sv" data-go="${esc(v.u)}"><img src="${esc(v.th)}" alt="" loading="lazy">${v.dur?`<i>${dur(v.dur)}</i>`:''}<b>${esc(v.title)}</b><small>${v.yt?'YouTube Shorts':fmtN(v.views)+' views'}</small></button>`).join('')}</div>`},
  async shorts_old(q){const d=await jget(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=30&family_filter=true&shorter_than=1&sort=relevance&fields=id,title,thumbnail_360_url,duration,views_total`,8000);
   const l=(d.list||[]).filter(v=>!ADULT.test(v.title));if(!l.length)return '';
@@ -1571,9 +1598,10 @@ async function allExtras(qs,my,W,kpP){const ok=()=>my===searchSeq;
  const imP=moreImgs(qs).catch(()=>[]);
  kpP.then(async kp=>{if(!ok())return;SCTX[qs].kp=kp;const ims=await imP;if(!ok())return;
   if(kp)$('kpBox').innerHTML=kpHTML(kp,IMG.q===qs?IMG.list:[]);
-  const st=IMG.q===qs?IMG.list:[];if(st.length>=4)$('xImages').innerHTML=`<div class="lbl">Images</div><div class="imstrip">${st.slice(kp?5:0,(kp?5:0)+10).map(i=>`<button data-img='${esc(JSON.stringify(i))}'><img src="${esc(i.t)}" alt="" loading="lazy" onerror="imgFix(this)"></button>`).join('')}</div><button class="seeall" data-tab="images">See more images →</button>`;
+  if(SRV()&&IMG.q===qs&&IMG.list.length<9&&!IMG.done){await moreImgs(qs)}
+  const st=IMG.q===qs?(IMG.order&&IMG.order.length?IMG.order:IMG.list):[];if(st.length>=4)$('xImages').innerHTML=`<div class="lbl">Images</div><div class="imstrip">${st.slice(kp?5:0,(kp?5:0)+10).map(i=>`<button data-img='${esc(JSON.stringify(i))}'><img src="${esc(i.t)}" alt="" loading="lazy" onerror="imgFix(this)"></button>`).join('')}</div><button class="seeall" data-tab="images">See more images →</button>`;
   // videos carousel
-  const [ev,dm]=await Promise.all([entVideos(qs).catch(()=>({long:[]})),dmVideos(qs,false).catch(()=>[])]);if(!ok())return;const yt=await Promise.all(ev.long.slice(0,6).map(ytTitle));if(!ok())return;const vs=[...yt,...dm.slice(0,yt.length?2:6)];
+  const [ev,dm,sv]=await Promise.all([entVideos(qs).catch(()=>({long:[]})),dmVideos(qs,false).catch(()=>[]),srvVideos(qs)]);if(!ok())return;const yt=sv.length?sv.slice(0,8):await Promise.all(ev.long.slice(0,6).map(ytTitle));if(!ok())return;const vs=[...yt,...dm.slice(0,yt.length?2:6)];
   if(vs.length)$('xVideos').innerHTML=`<div class="lbl">Videos</div><div class="hrow">${vs.map(vidCard).join('')}</div><button class="seeall" data-tab="videos">See more videos →</button>`});
  // top stories
  (async()=>{const a=(await Promise.all([gnews(qs,qs).catch(()=>[]),bing(qs,qs).catch(()=>[])])).flat().filter(x=>!ADULT.test(x.text));if(!ok()||!a.length)return;const seen=new Set();
