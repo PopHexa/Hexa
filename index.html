@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <title>Orbit</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1313,7 +1314,7 @@ const NSFW_NEG=' -nude -naked -nudity -erotic -erotica -sex -sexual -porn -linge
 function wmBig(u,w=500){if(!u)return u;u=u.startsWith('//')?'https:'+u:u;return u.replace(/\/(\d+)px-([^/]+)$/,`/${w}px-$2`)}
 function wmOrig(u){const m=u&&u.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[^/]+)\/thumb\/(.+?)\/\d+px-[^/]+$/);return m?m[1]+'/'+m[2]:u}
 window.imgFix=function(el){if(el.dataset.f){el.closest('.ig,.kpi,.pas,.imstrip>button')?.remove();return}el.dataset.f=1;const o=wmOrig(el.src);if(o!==el.src)el.src=o;else el.closest('.ig,.kpi,.pas,.imstrip>button')?.remove()};
-const wmKey=u=>decodeURIComponent((u||'').split('/').pop().replace(/^\d+px-/,'')).toLowerCase();
+const wmKey=u=>/ytimg\.com/.test(u||'')?u.split('/vi/')[1]?.split('/')[0]:decodeURIComponent((u||'').split('/').pop().replace(/^\d+px-/,'')).toLowerCase();
 const words=q=>q.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(w=>w.length>1);
 const relevant=(t,q)=>{const tl=(t||'').toLowerCase();const w=words(q);return w.filter(x=>tl.includes(x)).length>=Math.ceil(w.length*0.6)};
 async function wikiPages(q,limit=40){try{const d=await jget(`https://en.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=${limit}`);return (d.pages||[]).filter(p=>!ADULT.test(p.title+' '+(p.description||'')))}catch{return[]}}
@@ -1323,18 +1324,43 @@ const KP_ROWS=[['P569','Born'],['P570','Died'],['P2048','Height'],['P26','Spouse
  ['P571','Founded'],['P112','Founders'],['P169','CEO'],['P159','Headquarters'],['P749','Parent organization'],['P178','Developer'],['P123','Publisher'],['P400','Platforms'],['P136','Genre'],['P264','Record label'],['P527','Members'],
  ['P17','Country'],['P1082','Population'],['P2046','Area'],['P36','Capital'],['P6','Mayor'],['P35','Head of state'],['P2044','Elevation'],['P54','Team'],['P413','Position']];
 const KP_LINKS=[['P856','Website',u=>u],['P2002','X',v=>'https://x.com/'+v],['P2003','Instagram',v=>'https://www.instagram.com/'+v],['P2397','YouTube',v=>'https://www.youtube.com/channel/'+v],['P7085','TikTok',v=>'https://www.tiktok.com/@'+v],['P2013','Facebook',v=>'https://www.facebook.com/'+v],['P1902','Spotify',v=>'https://open.spotify.com/artist/'+v],['P345','IMDb',v=>'https://www.imdb.com/'+(v.startsWith('nm')?'name':'title')+'/'+v],['P4985','TMDB',v=>'https://www.themoviedb.org/person/'+v]];
-const KP_ICON={Website:'🌐',X:'𝕏',Instagram:'📸',YouTube:'▶️',TikTok:'🎵',Facebook:'f',Spotify:'🎧',IMDb:'🎬',TMDB:'🎞️',Wikipedia:'W'};
+const KP_ICON={Twitch:'🟣',Roblox:'🎮',Website:'🌐',X:'𝕏',Instagram:'📸',YouTube:'▶️',TikTok:'🎵',Facebook:'f',Spotify:'🎧',IMDb:'🎬',TMDB:'🎞️',Wikipedia:'W'};
 function wdTime(v){if(!v||!v.time)return null;const m=v.time.match(/^([+-])(\d+)-(\d\d)-(\d\d)/);if(!m)return null;const y=+m[2]*(m[1]==='-'?-1:1),mo=+m[3],d=+m[4];
  const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
  const txt=v.precision>=11&&mo&&d?`${M[mo-1]} ${d}, ${y}`:v.precision===10&&mo?`${M[mo-1]} ${y}`:String(y);return {y,mo,d,txt,date:new Date(Date.UTC(y,(mo||1)-1,d||1))}}
 const ageAt=(a,b)=>{let n=b.getUTCFullYear()-a.getUTCFullYear();if(b.getUTCMonth()<a.getUTCMonth()||(b.getUTCMonth()===a.getUTCMonth()&&b.getUTCDate()<a.getUTCDate()))n--;return n};
-async function knowledge(q,W){
- const top=W&&W[0];if(!top)return null;const tl=top.t.toLowerCase().replace(/\s*\(.*\)$/,'');const ql=cleanQ(q).toLowerCase();
- if(!(tl===ql||relevant(top.t,ql)&&words(tl).length<=words(ql).length+2))return null;
- const sm=await wikiSummary(top.t);if(!sm||sm.type==='disambiguation'||!sm.extract)return null;
- const kp={title:sm.title.replace(/\s*\(.*\)$/,''),desc:sm.description||'',text:sm.extract,wurl:sm.content_urls?.mobile?.page||top.u,img:sm.originalimage?.source||sm.thumbnail?.source||'',qid:sm.wikibase_item,rows:[],links:[],imgs:[]};
- if(!kp.qid)return kp;
- try{const e=(await jget(WAPI+`action=wbgetentities&ids=${kp.qid}&props=claims&languages=en`,7000)).entities[kp.qid];const C=e.claims||{};
+// ---- whole-web results (Bing RSS through rss2json), strictly filtered
+const BADWEB=/porn|xxx|\bsex|nsfw|fetish|hentai|onlyfans|escort|nude|naked|camgirl|erotic|xvideos|xhamster|redtube|brazzers|chaturbate|stripchat|pornhub|r34|rule34|milf|boob|nsfw/i;
+const FCACHE={};
+async function feedItems(url){if(FCACHE[url])return FCACHE[url];const k='fc:'+url;try{const c=JSON.parse(sessionStorage.getItem(k)||'null');if(c)return FCACHE[url]=c}catch{}
+ let items=[];try{const d=await jget('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url),9000);if(d.status==='ok')items=d.items||[]}catch{}
+ if(!items.length){try{const d=await jget('https://api.allorigins.win/get?url='+encodeURIComponent(url),9000);const x=new DOMParser().parseFromString(d.contents||'','text/xml');
+  items=[...x.querySelectorAll('item')].map(i=>({title:i.querySelector('title')?.textContent||'',link:i.querySelector('link')?.textContent||'',description:i.querySelector('description')?.textContent||'',pubDate:i.querySelector('pubDate')?.textContent||''}))}catch{}}
+ if(items.length){FCACHE[url]=items;try{sessionStorage.setItem(k,JSON.stringify(items))}catch{}}return items}
+async function bingWeb(q){const it=await feedItems(`https://www.bing.com/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict&setlang=en`);
+ const l=it.filter(x=>x.link&&!/bing\.com/.test(x.link)).map(x=>({t:x.title,u:x.link,d:(x.description||'').replace(/<[^>]+>/g,''),src:host(x.link)}));
+ const bad=l.filter(x=>BADWEB.test(x.u+' '+x.t+' '+x.d)||ADULT.test(x.t+' '+x.d)).length;if(bad>l.length*0.25)return [];
+ return l.filter(x=>!BADWEB.test(x.u+' '+x.t+' '+x.d)&&!ADULT.test(x.t+' '+x.d))}
+// ---- Fandom (pop culture: YouTubers, games, shows…)
+const FANDOMS=['youtube','fortnite','roblox','minecraft','marvel','dc','starwars','harrypotter','gta','pokemon','disney','jamesbond','villains','tiktok'];
+function fandomAll(q,web){const out=[];web.forEach(r=>{const m=r.u.match(/^https?:\/\/([a-z0-9-]+)\.fandom\.com\//i);if(m&&!out.includes(m[1])&&relevant(r.t,q))out.push(m[1])});return out}
+function fandomPick(q,web){const c=[];const ql=q.toLowerCase();web.forEach((r,i)=>{const m=r.u.match(/^https?:\/\/([a-z0-9-]+)\.fandom\.com\/(?:[a-z-]{2,5}\/)?wiki\/([^?#]+)/i);if(!m)return;const t=decodeURIComponent(m[2]).replace(/_/g,' ');const bare=t.replace(/^\w+:/,'');
+  if(!relevant(bare,q))return;c.push({w:m[1],t,sc:(bare.toLowerCase()===ql?3:0)+(t===bare?2:0)+(m[1]==='youtube'?2:0)-i*0.1})});c.sort((a,b)=>b.sc-a.sc);return c[0]||null}
+async function fandomFind(q,web){let f=fandomPick(q,web);if(f)return f;
+ const r=await Promise.all(FANDOMS.map(w=>jget(`https://${w}.fandom.com/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&format=json&origin=*`,6000).then(d=>({w,t:d.query?.search?.[0]?.title})).catch(()=>({}))));
+ const ql=q.toLowerCase();return r.find(x=>x.t&&x.t.toLowerCase()===ql)||r.find(x=>x.t&&relevant(x.t,q)&&words(x.t).length<=words(q).length+1)||null}
+async function fandomPage(f){const d=await jget(`https://${f.w}.fandom.com/api.php?action=parse&page=${encodeURIComponent(f.t)}&prop=text&redirects=1&disablelimitreport=1&format=json&origin=*`,9000);
+ const html=d.parse?.text?.['*']||'';const doc=new DOMParser().parseFromString(html,'text/html');doc.querySelectorAll('sup,.reference,style,script').forEach(x=>x.remove());
+ const rows=[],seenL=new Set();const SKIP=/^(handle|schedule|status|other media|pronouns|videos|style|channel|current|previous|twitter.*|x|facebook|instagram.*|tiktok|twitch|threads|website|discord|subreddit)$/i;
+ doc.querySelectorAll('aside.portable-infobox .pi-data').forEach(el=>{const l=el.querySelector('.pi-data-label')?.textContent.trim(),v=el.querySelector('.pi-data-value')?.textContent.replace(/\[\d+\]/g,'').replace(/\s+/g,' ').trim();if(!l||!v||seenL.has(l)||SKIP.test(l)||v.length>120)return;seenL.add(l);rows.push([l,v])});
+ const ie=doc.querySelector('aside.portable-infobox img');const img=(ie&&[ie.getAttribute('data-src'),ie.getAttribute('src')].find(x=>x&&/^https?:/.test(x)))||'';
+ const paras=[...doc.querySelectorAll('.mw-parser-output > p, body > p')].filter(p=>!p.closest('aside')).map(p=>p.textContent.replace(/\s+/g,' ').trim()).filter(t=>t.length>80);
+ const yt=[...new Set([...html.matchAll(/youtube(?:-nocookie)?\.com\/(?:embed|shorts|watch\?v=)\/?([A-Za-z0-9_-]{11})/g)].map(m=>m[1]))];
+ const sh=[...new Set([...html.matchAll(/youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/g)].map(m=>m[1]))];
+ const links=[...doc.querySelectorAll('aside.portable-infobox a[href^="http"]')].map(a=>a.href);
+ return {title:(d.parse?.title||f.t).replace(/^\w+:/,''),rows:rows.slice(0,9),img:img.replace(/\/scale-to-width-down\/\d+/,'/scale-to-width-down/600'),text:paras.slice(0,2).join(' '),yt,sh,links,url:`https://${f.w}.fandom.com/wiki/${encodeURIComponent(f.t.replace(/ /g,'_'))}`,w:f.w}}
+// ---- Wikidata facts (works even when there's no Wikipedia article)
+async function wdFacts(qid){const e=(await jget(WAPI+`action=wbgetentities&ids=${qid}&props=claims&languages=en`,7000)).entities[qid];const C=e.claims||{};const kp={rows:[],links:[]};
   const vals=p=>(C[p]||[]).filter(c=>c.rank!=='deprecated'&&c.mainsnak?.datavalue).sort((a,b)=>(b.rank==='preferred')-(a.rank==='preferred')).map(c=>c.mainsnak.datavalue);
   const ids=new Set();for(const [p] of KP_ROWS)vals(p).slice(0,p==='P161'||p==='P175'?6:4).forEach(v=>{if(v.type==='wikibase-entityid')ids.add(v.value.id)});['P19','P20','P25','P31'].forEach(p=>vals(p).slice(0,3).forEach(v=>v.type==='wikibase-entityid'&&ids.add(v.value.id)));
   (vals('P2048')[0]||vals('P2047')[0]||vals('P2046')[0]||{value:{}}).value.unit&&ids.add((vals('P2048')[0]||vals('P2047')[0]||vals('P2046')[0]).value.unit.split('/').pop());
@@ -1351,13 +1377,45 @@ async function knowledge(q,W){
     if(p==='P577'||p==='P571'){txt=ls[0]}}
    kp.rows.push([name,txt])}
   for(const [p,name,f] of KP_LINKS){const v=vals(p)[0];if(v&&v.type==='string')kp.links.push({n:name,u:f(v.value),raw:v.value})}
-  const yt=vals('P2397')[0];if(yt)kp.yt=yt.value;
- }catch{}
+  kp.yt=vals('P2397').map(v=>v.value);const im=vals('P18')[0];if(im)kp.img=`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(im.value)}?width=600`;kp.human=human;return kp}
+async function wdSearch(q){const d=await jget(WAPI+`action=wbsearchentities&search=${encodeURIComponent(q)}&language=en&limit=5&type=item`,6000);
+ return (d.search||[]).find(x=>relevant(x.label||'',q)&&!/disambiguation/i.test(x.description||''))||null}
+// links found anywhere → Google-style "Profiles"
+function profilesFrom(urls){const P=[[/youtube\.com\/(c\/|channel\/|@|user\/)/,'YouTube'],[/twitch\.tv\//,'Twitch'],[/(x|twitter)\.com\/[^/]+\/?$/,'X'],[/tiktok\.com\/@/,'TikTok'],[/instagram\.com\//,'Instagram'],[/facebook\.com\//,'Facebook'],[/roblox\.com\/users\//,'Roblox'],[/open\.spotify\.com\/artist/,'Spotify'],[/imdb\.com\/(name|title)\//,'IMDb']];
+ const out=[],seen=new Set();for(const u of urls)for(const [re,n] of P)if(re.test(u)&&!seen.has(n)){seen.add(n);out.push({n,u})}return out}
+// ---- one entity lookup per search, shared by every tab
+const ENT={};
+function entity(q){if(ENT[q])return ENT[q];return ENT[q]=(async()=>{
+ const [W,web]=await Promise.all([wiki(cleanQ(q)),bingWeb(q).catch(()=>[])]);
+ const [kpW,fd,wd]=await Promise.all([knowledgeWiki(q,W).catch(()=>null),fandomFind(cleanQ(q),web).then(f=>f&&fandomPage(f)).catch(()=>null),wdSearch(cleanQ(q)).catch(()=>null)]);
+ let kp=kpW;
+ if(!kp&&(fd||wd)){kp={title:fd?.title||wd?.label||q,desc:wd?.description||'',text:fd?.text||web[0]?.d||'',wurl:fd?.url||'',wsrc:fd?'Fandom':'',img:fd?.img||'',rows:[],links:[]};
+  if(wd&&!kpW){try{const f=await wdFacts(wd.id);kp.rows=f.rows;kp.links=f.links;kp.yt=f.yt;if(!kp.img&&f.img)kp.img=f.img}catch{}}
+  if(fd){const have=new Set(kp.rows.map(r=>r[0].toLowerCase()));fd.rows.forEach(r=>{if(kp.rows.length<9&&!have.has(r[0].toLowerCase()))kp.rows.push(r)})}
+  if(!kp.desc&&fd){const st=fd.rows.find(r=>/occupation|style|type|genre/i.test(r[0]));kp.desc=st?st[1]:(fd.w==='youtube'?'YouTuber':'')}}
+ if(kp){const have=new Set(kp.links.map(l=>l.n));profilesFrom([...web.map(r=>r.u),...(fd?.links||[])]).forEach(l=>{if(!have.has(l.n)){have.add(l.n);kp.links.push(l)}})}
+ // youtube channels: from wikidata + any channel link in web results
+ const chans=new Set(kp?.yt||[]);web.forEach(r=>{const m=r.u.match(/youtube\.com\/channel\/(UC[\w-]{22})/);if(m)chans.add(m[1])});
+ return {W,web,kp,fd,chans:[...chans]}})()}
+async function entVideos(q){const E=await entity(q);const out=[],seen=new Set();const push=v=>{if(v&&v.id&&!seen.has(v.id)){seen.add(v.id);out.push(v)}};
+ const ch=(await Promise.all(E.chans.slice(0,3).map(c=>ytChannelAll(c).catch(()=>[])))).flat();
+ (E.fd?.yt||[]).forEach(id=>push({id,title:E.fd.title+' video',th:`https://i.ytimg.com/vi/${id}/hqdefault.jpg`,by:E.fd.title,u:'https://www.youtube.com/watch?v='+id,yt:1,ts:0,fdn:1}));
+ ch.forEach(push);return {long:out.filter(v=>!v.short),short:[...ch.filter(v=>v.short),...(E.fd?.sh||[]).map(id=>({id,title:'Short',th:`https://i.ytimg.com/vi/${id}/hqdefault.jpg`,u:'https://www.youtube.com/shorts/'+id,yt:1,short:1}))]}}
+async function ytTitle(v){if(!v.fdn)return v;try{const d=await jget('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(v.u),5000);v.title=d.title;v.by=d.author_name}catch{}return v}
+async function ytChannelAll(id){const it=await feedItems('https://www.youtube.com/feeds/videos.xml?channel_id='+id);
+ return it.map(v=>{const vid=(v.guid||v.link||'').replace(/.*(?:v=|shorts\/|video:)/,'').slice(0,11);return {id:vid,title:v.title,th:`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,by:v.author||'YouTube',ts:Date.parse((v.pubDate||'').replace(' ','T')+'Z')||0,u:v.link,yt:1,short:/\/shorts\//.test(v.link)}})}
+async function knowledgeWiki(q,W){
+ const top=W&&W[0];if(!top)return null;const tl=top.t.toLowerCase().replace(/\s*\(.*\)$/,'');const ql=cleanQ(q).toLowerCase();
+ if(!(tl===ql||relevant(top.t,ql)&&words(tl).length<=words(ql).length+2))return null;
+ const sm=await wikiSummary(top.t);if(!sm||sm.type==='disambiguation'||!sm.extract)return null;
+ const kp={title:sm.title.replace(/\s*\(.*\)$/,''),desc:sm.description||'',text:sm.extract,wurl:sm.content_urls?.mobile?.page||top.u,img:sm.originalimage?.source||sm.thumbnail?.source||'',qid:sm.wikibase_item,rows:[],links:[],imgs:[]};
+ if(!kp.qid)return kp;
+ try{const f=await wdFacts(kp.qid);kp.rows=f.rows;kp.links=f.links;kp.yt=f.yt}catch{}
  return kp}
 function kpHTML(kp,imgs){const col=[kp.img?{t:kp.img,f:kp.img,title:kp.title,u:kp.wurl}:null,...imgs.filter(i=>wmKey(i.t)!==wmKey(kp.img)).slice(0,4)].filter(Boolean);
  return `<div class="kp"><div class="kph"><h2>${esc(kp.title)}</h2>${kp.desc?`<small>${esc(kp.desc.charAt(0).toUpperCase()+kp.desc.slice(1))}</small>`:''}</div>
  ${col.length?`<div class="kpc n${Math.min(col.length,5)}">${col.map((i,k)=>`<button class="kpi" data-img='${esc(JSON.stringify(i))}'><img src="${esc(k?i.t:i.t)}" alt="" onerror="imgFix(this)"></button>`).join('')}</div>`:''}
- <div class="kpt">${esc(kp.text.length>420?kp.text.slice(0,400).replace(/\s+\S*$/,'')+'…':kp.text)} <button class="kpw" data-u="${esc(kp.wurl)}" data-t="${esc(kp.title)}">Wikipedia</button></div>
+ <div class="kpt">${esc(kp.text.length>420?kp.text.slice(0,400).replace(/\s+\S*$/,'')+'…':kp.text)} ${kp.wurl?`<button class="kpw" data-u="${esc(kp.wurl)}" data-t="${esc(kp.title)}">${esc(kp.wsrc||'Wikipedia')}</button>`:''}</div>
  ${kp.rows.length?`<div class="kpr">${kp.rows.map(([n,t])=>`<div><b>${esc(n)}:</b> ${esc(t)}</div>`).join('')}</div>`:''}
  ${kp.links.length?`<div class="kpl"><h3>Profiles</h3><div>${kp.links.map(l=>`<button data-u="${esc(l.u)}" data-t="${esc(l.n)}"><span>${KP_ICON[l.n]||'🔗'}</span>${esc(l.n)}</button>`).join('')}</div></div>`:''}</div>`}
 // ---- images: wikipedia (sharp) → commons (paged) → openverse (paged) → related topics; infinite
@@ -1368,13 +1426,19 @@ async function imgsWiki(q){const ps=await wikiPages(q,50);return ps.filter(p=>p.
 async function imgsCommons(q,off){const d=await jget(CAPI+`action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q+' filetype:bitmap'+NSFW_NEG)}&gsrlimit=40&gsroffset=${off}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=500`,9000);
  const ps=Object.values(d.query?.pages||{}).sort((a,b)=>a.index-b.index);return {more:!!d.continue,next:d.continue?.gsroffset,items:ps.filter(p=>p.imageinfo?.[0]?.thumburl&&/jpeg|png|webp/.test(p.imageinfo[0].mime)).map(p=>{const ii=p.imageinfo[0];return {t:ii.thumburl,f:ii.width>1280?ii.thumburl.replace(/\/\d+px-/,'/1280px-'):ii.url,title:p.title.replace(/^File:/,'').replace(/\.\w+$/,'').replace(/_/g,' '),src:'Wikimedia Commons',u:ii.descriptionurl,a:ii.width/ii.height}})}}
 async function imgsOpenverse(q,page){const d=await jget(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=30&page=${page}&mature=false`,8000);return (d.results||[]).filter(r=>!ADULT.test((r.title||'')+' '+(r.tags||[]).map(t=>t.name).join(' '))).map(r=>({t:r.thumbnail||r.url,f:r.url,title:r.title||q,src:r.source||'Openverse',u:r.foreign_landing_url||r.url}))}
-async function moreImgs(q){const st=imgState(q);if(st.busy||st.done)return [];st.busy=true;let got=[];
- try{for(let guard=0;guard<6&&got.length<16&&!st.done;guard++){
-  if(st.step===0){got.push(...addImgs(st,await imgsWiki(q)));st.step=1}
-  else if(st.step===1){try{const r=await imgsCommons(q,st.coff);got.push(...addImgs(st,r.items));if(r.more&&st.coff<400)st.coff=r.next;else st.step=2}catch{st.step=2}}
-  else if(st.step===2){try{const r=await imgsOpenverse(q,st.ovp);got.push(...addImgs(st,r));if(r.length&&st.ovp<5)st.ovp++;else st.step=3}catch{st.step=3}}
-  else if(st.step===3){if(!st.rel.length)st.rel=(await wikiPages(q,12)).map(p=>p.title).filter(t=>t.toLowerCase()!==q.toLowerCase());
-   if(st.reli<st.rel.length){got.push(...addImgs(st,await imgsWiki(st.rel[st.reli++])))}else st.done=true}}}
+async function imgsFandom(w,q,off){const d=await jget(`https://${w}.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=40&gsroffset=${off}&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=500&format=json&origin=*`,9000);
+ const ps=Object.values(d.query?.pages||{}).sort((a,b)=>a.index-b.index);return {more:!!d.continue,next:d.continue?.gsroffset,items:ps.filter(p=>p.imageinfo?.[0]&&/jpeg|png|webp|gif/.test(p.imageinfo[0].mime)&&p.imageinfo[0].width>=200).map(p=>{const ii=p.imageinfo[0];return {t:ii.thumburl||ii.url,f:ii.url,title:p.title.replace(/^File:/,'').replace(/\.\w+$/,'').replace(/_/g,' '),src:w+'.fandom.com',u:ii.descriptionurl}})}}
+async function moreImgs(q){const st=imgState(q);if(st.busy||st.done)return [];st.busy=true;let got=[];const rel=x=>x.filter(i=>relevant(i.title||'',q));
+ try{const E=await entity(q);
+  for(let guard=0;guard<8&&got.length<16&&!st.done;guard++){
+  if(st.step===0){const first=[];if(E.kp?.img)first.push({t:E.kp.img,f:E.kp.img,title:E.kp.title,src:E.kp.wsrc||'Wikipedia',u:E.kp.wurl});if(E.fd?.img&&E.fd.img!==E.kp?.img)first.push({t:E.fd.img,f:E.fd.img,title:E.fd.title,src:'Fandom',u:E.fd.url});got.push(...addImgs(st,first));st.step=2;st.foff=0;st.after2=1}
+  else if(st.step===1){if(!st.fw){st.fw=[...new Set([...(E.fd?[E.fd.w]:[]),...fandomAll(cleanQ(q),E.web)])];st.fi=0}const w=st.fw[st.fi];if(!w){st.step=3;continue}
+   try{const r=await imgsFandom(w,cleanQ(q),st.foff);got.push(...addImgs(st,r.items));if(r.more&&st.foff<600)st.foff=r.next;else{st.fi++;st.foff=0}}catch{st.fi++;st.foff=0}}
+  else if(st.step===2){const v=await entVideos(q);got.push(...addImgs(st,[...v.long,...v.short].map(x=>({t:x.th.replace('hqdefault','hqdefault'),f:x.th.replace('hqdefault','maxresdefault'),title:x.title,src:'YouTube',u:x.u}))));st.step=st.after2?1:3;st.after2=0}
+  else if(st.step===3){got.push(...addImgs(st,(await imgsWiki(q)).filter(i=>relevant(i.title,q))));st.step=4}
+  else if(st.step===4){if(!E.kp||E.kp.wsrc){st.step=5;continue}try{const r=await imgsCommons(q,st.coff);got.push(...addImgs(st,E.kp.human?rel(r.items):r.items));if(r.more&&st.coff<400)st.coff=r.next;else st.step=5}catch{st.step=5}}
+  else if(st.step===5){try{const r=await imgsOpenverse(q,st.ovp);got.push(...addImgs(st,rel(r)));if(r.length&&st.ovp<4)st.ovp++;else st.step=6}catch{st.step=6}}
+  else st.done=true}}
  finally{st.busy=false}return got}
 const igHTML=im=>im.map(i=>`<button class="ig" data-img='${esc(JSON.stringify(i))}'><img src="${esc(i.t)}" alt="" loading="lazy" onerror="imgFix(this)"><small>${esc((i.title||'').slice(0,60))}</small><em>${esc(i.src)}</em></button>`).join('');
 function igPlace(cols,im){const h=igHTML(im);const tmp=document.createElement('div');tmp.innerHTML=h;[...tmp.children].forEach(el=>{const c=cols[0].offsetHeight<=cols[1].offsetHeight?cols[0]:cols[1];c.appendChild(el)})}
@@ -1386,7 +1450,7 @@ async function dmVideos(q,short){const f='id,title,thumbnail_480_url,duration,ow
  return [...(a.list||[]),...(b.list||[])].filter(v=>{if(seen.has(v.id)||ADULT.test(v.title))return false;seen.add(v.id);return relevant(v.title,q)})
   .map(v=>({id:v.id,title:v.title,th:v.thumbnail_480_url,dur:v.duration,by:v['owner.screenname'],views:v.views_total,ts:v.created_time*1000,u:`https://www.dailymotion.com/video/${v.id}`}))
   .sort((x,y)=>Math.log10(1+y.views)-Math.log10(1+x.views))}
-const vidRow=v=>`<button class="vrow" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}${v.yt?'<i class="ytm">▶</i>':''}</div><div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':'Dailymotion'} · ${esc(v.by||'')}${v.views?' · '+fmtN(v.views)+' views':''} · ${ago(v.ts)}</small></div></button>`;
+const vidRow=v=>`<button class="vrow" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}${v.yt?'<i class="ytm">▶</i>':''}</div><div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':'Dailymotion'} · ${esc(v.by||'')}${v.views?' · '+fmtN(v.views)+' views':''}${v.ts?' · '+ago(v.ts):''}</small></div></button>`;
 const vidCard=v=>`<button class="vcard" data-go="${esc(v.u)}"><div class="vth"><img src="${esc(v.th)}" alt="" loading="lazy" onerror="this.style.opacity=0">${v.dur?`<i>${dur(v.dur)}</i>`:''}</div><b>${esc(v.title)}</b><small>${v.yt?'YouTube':'Dailymotion'} · ${esc(v.by||'')}</small></button>`;
 const SCTX={};// per-search shared data (knowledge panel etc.)
 /* ---------- search tabs (Images, Videos, Shorts, News, Shopping, Forums, Books, Finance) ---------- */
@@ -1396,7 +1460,7 @@ async function showSTab(k,qs){const A=$('tAll'),O=$('tOther');if(k==='all'){A.hi
  A.hidden=true;O.hidden=false;O.innerHTML='<div class="stload"><span class="spin1"></span> Loading…</div>';const my=++stSeq;
  let h='';try{h=await STAB[k](qs)}catch{h=''}if(my!==stSeq)return;O.innerHTML=h||'<div class="stload">No results for this one. Try another tab.</div>'}
 const STAB={
- async images(q){const st=imgState(q);const chips=(await wikiPages(q,10)).map(p=>p.title).filter(t=>t.toLowerCase()!==q.toLowerCase()&&t.length<34).slice(0,8);
+ async images(q){const st=imgState(q);const E=await entity(q);const chips=[...(E.fd?[`${E.fd.title} fanart`,`${E.fd.title} face`,`${E.fd.title} ${E.fd.w==='youtube'?'roblox':E.fd.w}`]:[]),...(await wikiPages(q,10)).map(p=>p.title).filter(t=>t.toLowerCase()!==q.toLowerCase()&&t.length<34&&relevant(t,q))].slice(0,8);
   if(!st.list.length)await moreImgs(q);if(!st.list.length)return '';
   setTimeout(()=>{const cols=document.querySelectorAll('#igc>div');if(cols.length)igPlace(cols,st.list)},0);
   return `${chips.length?`<div class="chips2">${chips.map(c=>`<button data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}<div class="igc" id="igc"><div></div><div></div></div><div class="stload" id="igMore"><span class="spin1"></span></div>`},
@@ -1405,15 +1469,15 @@ const STAB={
   if(im.length<8){try{const d=await jget(`https://en.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=40`);(d.pages||[]).filter(p=>p.thumbnail&&p.thumbnail.url).forEach(p=>{const t=('https:'+p.thumbnail.url).replace('https:https:','https:');im.push({t,f:t.replace(/\/\d+px-/,'/640px-'),title:p.title,src:'wikipedia',u:'https://en.wikipedia.org/wiki/'+encodeURIComponent(p.key)})})}catch{}}
   if(!im.length)return '';
   return `<div class="igrid">${im.map(i=>`<button class="ig" data-img='${esc(JSON.stringify(i))}'><img src="${esc(i.t)}" alt="" loading="lazy" onerror="this.parentNode.remove()"><small>${esc(i.title.slice(0,50))}</small><em>${esc(i.src)}</em></button>`).join('')}</div>`},
- async videos(q){const kp=SCTX[q]?.kp;const [yt,dm]=await Promise.all([kp?.yt?ytChannel(kp.yt).catch(()=>[]):[],dmVideos(q,false)]);
+ async videos(q){const [ev,dm]=await Promise.all([entVideos(q).catch(()=>({long:[]})),dmVideos(q,false)]);const yt=await Promise.all(ev.long.slice(0,30).map(ytTitle));
   const ytb=`<button class="vrow yt" data-go="https://m.youtube.com/results?search_query=${encodeURIComponent(q)}"><div class="vth ytb">▶</div><div><b>Watch “${esc(q)}” on YouTube</b><small>Opens YouTube search</small></div></button>`;
   if(!yt.length&&!dm.length)return ytb;
-  return ytb+(yt.length?`<div class="lbl">From ${esc(yt[0].by)} on YouTube</div>`+yt.slice(0,6).map(vidRow).join(''):'')+(dm.length?`<div class="lbl">Popular videos</div>`+dm.slice(0,30).map(vidRow).join(''):'')},
+  return ytb+(yt.length?`<div class="lbl">YouTube</div>`+yt.map(vidRow).join(''):'')+(dm.length?`<div class="lbl">Popular videos</div>`+dm.slice(0,30).map(vidRow).join(''):'')},
  async videos_old(q){const d=await jget(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=25&family_filter=true&sort=relevance&fields=id,title,thumbnail_360_url,duration,owner.screenname,created_time,views_total`,8000);
   const yt=`<button class="vrow yt" data-go="https://m.youtube.com/results?search_query=${encodeURIComponent(q)}"><div class="vth ytb">▶</div><div><b>Search YouTube for “${esc(q)}”</b><small>Opens YouTube</small></div></button>`;
   return yt+(d.list||[]).filter(v=>!ADULT.test(v.title)).map(v=>`<button class="vrow" data-go="https://www.dailymotion.com/embed/video/${v.id}?autoplay=1"><div class="vth"><img src="${esc(v.thumbnail_360_url)}" alt="" loading="lazy"><i>${dur(v.duration)}</i></div><div><b>${esc(v.title)}</b><small>Dailymotion · ${esc(v['owner.screenname']||'')} · ${fmtN(v.views_total)} views · ${ago(v.created_time*1000)}</small></div></button>`).join('')},
- async shorts(q){const l=(await dmVideos(q,true)).slice(0,30);if(!l.length)return '';
-  return `<div class="sgrid">${l.map(v=>`<button class="sv" data-go="${esc(v.u)}"><img src="${esc(v.th)}" alt="" loading="lazy"><i>${dur(v.dur)}</i><b>${esc(v.title)}</b><small>${fmtN(v.views)} views</small></button>`).join('')}</div>`},
+ async shorts(q){const ev=await entVideos(q).catch(()=>({short:[]}));const l=[...ev.short.map(v=>({...v,views:0,dur:0})),...(await dmVideos(q,true))].slice(0,40);if(!l.length)return '';
+  return `<div class="sgrid">${l.map(v=>`<button class="sv" data-go="${esc(v.u)}"><img src="${esc(v.th)}" alt="" loading="lazy">${v.dur?`<i>${dur(v.dur)}</i>`:''}<b>${esc(v.title)}</b><small>${v.yt?'YouTube Shorts':fmtN(v.views)+' views'}</small></button>`).join('')}</div>`},
  async shorts_old(q){const d=await jget(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=30&family_filter=true&shorter_than=1&sort=relevance&fields=id,title,thumbnail_360_url,duration,views_total`,8000);
   const l=(d.list||[]).filter(v=>!ADULT.test(v.title));if(!l.length)return '';
   return `<div class="sgrid">${l.map(v=>`<button class="sv" data-go="https://www.dailymotion.com/embed/video/${v.id}?autoplay=1"><img src="${esc(v.thumbnail_360_url)}" alt="" loading="lazy"><i>${dur(v.duration)}</i><b>${esc(v.title)}</b><small>${fmtN(v.views_total)} views</small></button>`).join('')}</div>`},
@@ -1460,14 +1524,14 @@ async function allExtras(qs,my,W,kpP){const ok=()=>my===searchSeq;
   if(kp)$('kpBox').innerHTML=kpHTML(kp,IMG.q===qs?IMG.list:[]);
   const st=IMG.q===qs?IMG.list:[];if(st.length>=4)$('xImages').innerHTML=`<div class="lbl">Images</div><div class="imstrip">${st.slice(kp?5:0,(kp?5:0)+10).map(i=>`<button data-img='${esc(JSON.stringify(i))}'><img src="${esc(i.t)}" alt="" loading="lazy" onerror="imgFix(this)"></button>`).join('')}</div><button class="seeall" data-tab="images">See more images →</button>`;
   // videos carousel
-  const [yt,dm]=await Promise.all([kp?.yt?ytChannel(kp.yt).catch(()=>[]):[],dmVideos(qs,false).catch(()=>[])]);if(!ok())return;const vs=[...yt.slice(0,3),...dm.slice(0,5)];
+  const [ev,dm]=await Promise.all([entVideos(qs).catch(()=>({long:[]})),dmVideos(qs,false).catch(()=>[])]);if(!ok())return;const yt=await Promise.all(ev.long.slice(0,6).map(ytTitle));if(!ok())return;const vs=[...yt,...dm.slice(0,yt.length?2:6)];
   if(vs.length)$('xVideos').innerHTML=`<div class="lbl">Videos</div><div class="hrow">${vs.map(vidCard).join('')}</div><button class="seeall" data-tab="videos">See more videos →</button>`});
  // top stories
  (async()=>{const a=(await Promise.all([gnews(qs,qs).catch(()=>[]),bing(qs,qs).catch(()=>[])])).flat().filter(x=>!ADULT.test(x.text));if(!ok()||!a.length)return;const seen=new Set();
   const l=a.filter(x=>{const k=x.text.toLowerCase().slice(0,40);if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>y.ts-x.ts).slice(0,8);
   $('xStories').innerHTML=`<div class="lbl">Top stories</div><div class="hrow">${l.map(x=>`<button class="scard" data-go="${esc(x.u)}">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}<small><img src="${esc(fav(x.u))}" alt="">${esc(x.handle||x.name)}</small><b>${esc(x.text.split('\n')[0])}</b><em>${ago(x.ts)}</em></button>`).join('')}</div><button class="seeall" data-tab="news">More news →</button>`})();
  // people also search for
- (async()=>{let ps=(await wikiPages(qs,16)).filter(p=>p.thumbnail?.url&&p.title.toLowerCase()!==cleanQ(qs).toLowerCase()).slice(1,13);if(!ok()||ps.length<3)return;
+ (async()=>{const E=await entity(qs);let ps=(await wikiPages(qs,16)).filter(p=>p.thumbnail?.url&&p.title.toLowerCase()!==cleanQ(qs).toLowerCase()&&(E.kp&&!E.kp.wsrc)).slice(1,13);if(!ok()||ps.length<3)return;
   $('xPAS').innerHTML=`<div class="lbl">People also search for</div><div class="hrow">${ps.map(p=>`<button class="pas" data-q="${esc(p.title)}"><img src="${esc(wmBig(p.thumbnail.url,250))}" alt="" loading="lazy" onerror="imgFix(this)"><b>${esc(p.title)}</b></button>`).join('')}</div>`})();
  // what people are saying
  (async()=>{let h='';try{h=await STAB.forums(qs)}catch{}if(!ok()||!h||!/frm/.test(h))return;const t=document.createElement('div');t.innerHTML=h;const rows=[...t.querySelectorAll('.frm')].slice(0,4);
@@ -1490,9 +1554,9 @@ async function runSearch(qs,force){
  $('ovOn')?.addEventListener('click',()=>{$('aiKey').value='';sheet('sAI')});
  const [W,D]=await Promise.all([wiki(cleanQ(qs)),ddg(qs)]);
  if(my!==searchSeq)return;
- const kpP=knowledge(qs,W).catch(()=>null);
+ const entP=entity(qs);const kpP=entP.then(E=>E.kp).catch(()=>null);
  allExtras(qs,my,W,kpP);
- const KP=await Promise.race([kpP,new Promise(r=>setTimeout(()=>r(null),4500))]);if(my!==searchSeq)return;
+ const EN=await Promise.race([entP,new Promise(r=>setTimeout(()=>r(null),6000))]);if(my!==searchSeq)return;const KP=EN?.kp||null;const WEB=EN?.web||[];
  // websites
  const seen=new Set(),items=[];
  const add=it=>{if(!it||!it.u)return;const k=it.u.replace(/\/$/,'');if(seen.has(k))return;seen.add(k);items.push(it)};
@@ -1500,7 +1564,7 @@ async function runSearch(qs,force){
   if(D.AbstractURL&&!/wikipedia\.org/.test(D.AbstractURL))add({t:D.Heading||host(D.AbstractURL),u:D.AbstractURL,d:D.AbstractText||'',src:D.AbstractSource||host(D.AbstractURL)})}
  if(KP){KP.links.filter(l=>l.n==='Website').forEach(l=>add({t:KP.title+' – Official site',u:l.u,d:KP.desc,src:host(l.u)}));
   KP.links.filter(l=>l.n==='IMDb').forEach(l=>add({t:KP.title+' – IMDb',u:l.u,d:'Cast, crew, ratings and trivia',src:'imdb.com'}))}
- W.forEach(add);
+ WEB.forEach(add);W.filter(w=>relevant(w.t,qs)||relevant(w.d.slice(0,120),qs)&&!WEB.length).forEach(add);
  const flat=[];(D?.RelatedTopics||[]).forEach(r=>{if(r.Topics)r.Topics.forEach(x=>flat.push(x));else flat.push(r)});
  flat.slice(0,4).forEach(r=>{if(r.FirstURL&&r.Text)add({t:r.Text.split(' - ')[0].slice(0,80),u:r.FirstURL,d:r.Text,src:'Related'})});
  const extra=[{t:`“${qs}” on YouTube`,u:`https://www.youtube.com/results?search_query=${encodeURIComponent(qs)}`,d:'Videos about this',src:'youtube.com'},
