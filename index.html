@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-title" content="Orbit">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#151514">
-<link rel="apple-touch-icon" sizes="180x180" href="orbit-icon-180.png?v=4">
-<link rel="apple-touch-icon-precomposed" sizes="180x180" href="orbit-icon-180.png?v=4">
-<link rel="icon" type="image/png" sizes="192x192" href="orbit-icon-192.png?v=4">
-<link rel="manifest" href="manifest.json?v=4">
+<link rel="apple-touch-icon" sizes="180x180" href="orbit-icon5-180.png?v=5">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="orbit-icon5-180.png?v=5">
+<link rel="icon" type="image/png" sizes="192x192" href="orbit-icon5-192.png?v=5">
+<link rel="manifest" href="manifest.json?v=5">
 <style>
 :root{--ink:#fff;--sub:rgba(255,255,255,.66);--accent:#4f9dff;--spring:cubic-bezier(.34,1.56,.64,1);--soft:cubic-bezier(.2,.9,.3,1)}
 html{margin:0;height:100vh;height:100lvh;min-height:calc(100% + env(safe-area-inset-top));overflow:hidden;background:#000}
@@ -540,7 +540,7 @@ const save=()=>{for(const k of['favs','hist','bm','tabs','cur','eng','wall','cle
 const host=u=>{if(String(u).startsWith('orbit:'))return 'Orbit Search';try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
 const letter=(n,u)=>(n||host(u)||'?').trim()[0].toUpperCase();
 const ICON_HOST={'mail.google.com':'gmail.com'};
-const iconURL=u=>String(u).startsWith('orbit:')?'orbit-icon-192.png':`https://www.google.com/s2/favicons?domain=${encodeURIComponent(ICON_HOST[host(u)]||host(u))}&sz=128`;
+const iconURL=u=>String(u).startsWith('orbit:')?'orbit-icon5-192.png':`https://www.google.com/s2/favicons?domain=${encodeURIComponent(ICON_HOST[host(u)]||host(u))}&sz=128`;
 const iconHTML=(u,n)=>`<img src="${esc(iconURL(u))}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${esc(letter(n,u)).replace(/'/g,'')}'}))">`;
 
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1700)}
@@ -1384,6 +1384,11 @@ async function srvGet(type,q,first=0){const u=SRV();if(!u)return [];const k=type
  try{const d=await jget(`${u}/?type=${type}&q=${encodeURIComponent(q)}&first=${first}`,10000);return SCACHE[k]=(d.results||[])}catch{return []}}
 const safeR=x=>!BADWEB.test((x.u||'')+' '+(x.f||'')+' '+(x.title||x.t||''))&&!ADULT.test((x.title||x.t||'')+' '+(x.d||''));
 const durS=t=>{const p=String(t||'').split(':').map(Number);return p.some(isNaN)?0:p.reduce((a,b)=>a*60+b,0)};
+// Pinterest: newer server has type=pins; older one: Bing images of Pinterest
+async function srvPins(q,st){const u=SRV();if(!u||st.pinDone)return [];let r=[];
+ if(!st.pinOld){try{const d=await jget(`${u}/?type=pins&q=${encodeURIComponent(q)}${st.pinBm?'&bookmark='+encodeURIComponent(st.pinBm):''}`,12000);r=d.results||[];st.pinBm=d.next||null;if(!st.pinBm)st.pinDone=1}catch{st.pinOld=1}}
+ if(st.pinOld){r=(await srvGet('images',q+' pinterest',st.pinF||0)).filter(i=>/pinimg\.com/.test(i.f)).map(i=>({...i,src:'Pinterest'}));st.pinF=(st.pinF||0)+35;if(st.pinF>350)st.pinDone=1}
+ return r.filter(safeR)}
 async function srvVideos(q){return (await srvGet('videos',q)).filter(safeR).map(v=>({id:v.yt||v.u,title:v.title,th:v.th,u:v.u,yt:!!v.yt,dur:durS(v.dur),by:v.yt?'':host(v.u),ts:0}))}
 // ---- whole-web results (Bing RSS through rss2json), strictly filtered
 const BADWEB=/porn|xxx|\bsex|nsfw|fetish|hentai|onlyfans|escort|nude|naked|camgirl|erotic|xvideos|xhamster|redtube|brazzers|chaturbate|stripchat|pornhub|r34|rule34|milf|boob|nsfw/i;
@@ -1498,7 +1503,7 @@ function kpHTML(kp,imgs){if(!kp.logo&&/logo|\.svg/i.test(kp.img||'')){kp.logo=kp
  ${kp.links.length?`<div class="kpl"><h3>Profiles</h3><div>${kp.links.map(l=>`<button data-u="${esc(l.u)}" data-t="${esc(l.n)}"><span><img src="https://www.google.com/s2/favicons?domain=${esc(LOGO_DOM[l.n]||host(l.u))}&sz=128" alt="" onerror="this.replaceWith(document.createTextNode('${KP_ICON[l.n]||'🔗'}'))"></span>${esc(l.n)}</button>`).join('')}</div></div>`:''}</div>`}
 // ---- images: wikipedia (sharp) → commons (paged) → openverse (paged) → related topics; infinite
 const IMG={};
-function imgState(q){if(IMG.q!==q){IMG.q=q;IMG.list=[];IMG.order=[];IMG.shown=0;IMG.fw=null;IMG.fi=0;IMG.fcont=null;IMG.fpages=0;IMG.yt=null;IMG.later=null;IMG.bf=0;IMG.srvDone=0;IMG.srvTurn=0;IMG.seen=new Set();IMG.step=0;IMG.coff=0;IMG.ovp=1;IMG.rel=[];IMG.reli=0;IMG.done=false;IMG.busy=false}return IMG}
+function imgState(q){if(IMG.q!==q){IMG.q=q;IMG.list=[];IMG.order=[];IMG.shown=0;IMG.fw=null;IMG.fi=0;IMG.fcont=null;IMG.fpages=0;IMG.yt=null;IMG.later=null;IMG.bf=0;IMG.srvDone=0;IMG.srvTurn=0;IMG.pinBm=null;IMG.pinDone=0;IMG.pinOld=0;IMG.pinF=0;IMG.seen=new Set();IMG.step=0;IMG.coff=0;IMG.ovp=1;IMG.rel=[];IMG.reli=0;IMG.done=false;IMG.busy=false}return IMG}
 function addImgs(st,arr){const out=[];for(const i of arr){if(!i||!i.t)continue;const k=wmKey(i.t);if(st.seen.has(k)||ADULT.test(i.title||''))continue;st.seen.add(k);st.list.push(i);out.push(i)}return out}
 async function imgsWiki(q){const ps=await wikiPages(q,50);return ps.filter(p=>p.thumbnail?.url).map(p=>({t:wmBig(p.thumbnail.url,500),f:wmBig(p.thumbnail.url,1280),title:p.title,src:'Wikipedia',u:'https://en.wikipedia.org/wiki/'+encodeURIComponent(p.key)}))}
 async function imgsCommons(q,off){const d=await jget(CAPI+`action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q+' filetype:bitmap'+NSFW_NEG)}&gsrlimit=40&gsroffset=${off}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=500`,9000);
@@ -1517,7 +1522,7 @@ function syncGrid(q){const st=IMG;if(st.q!==q)return;const cols=document.querySe
 async function moreImgs1(q0,st){let got=[];let q=q0;
  try{const E=await entity(q0);if(E.baseQ)q=E.baseQ;const rel=x=>x.filter(i=>relevant(i.title||'',q));
   for(let guard=0;guard<8&&got.length<20&&!st.done;guard++){
-  if(SRV()&&st.step!==0&&!st.srvDone&&!st.srvTurn){st.srvTurn=1;st.bf=st.bf||0;const r=(await srvGet('images',q0,st.bf)).filter(safeR);const g=addImgs(st,r.map(i=>({...i,title:i.title||q0,src:i.src||'Bing'})));got.push(...g);st.bf+=35;if(!r.length||st.bf>700)st.srvDone=1;if(g.length)continue}
+  if(SRV()&&st.step!==0&&!st.srvDone&&!st.srvTurn){st.srvTurn=1;st.bf=st.bf||0;const [r0,pn]=await Promise.all([srvGet('images',q0,st.bf),srvPins(q0,st)]);const r1=r0.filter(safeR);const r=[];for(let i=0;i<Math.max(r1.length,pn.length);i++){if(r1[i])r.push(r1[i]);if(pn[i]&&i%2===0)r.push(pn[i])}pn.filter((_,i)=>i%2).forEach(x=>r.push(x));const g=addImgs(st,r.map(i=>({...i,title:i.title||q0,src:i.src||'Bing'})));got.push(...g);st.bf+=35;if(!r.length||st.bf>700)st.srvDone=1;if(g.length)continue}
   st.srvTurn=0;
   if(st.step===0){const first=[];if(E.kp?.logo)first.push({t:E.kp.logo,f:E.kp.logo,title:E.kp.title+' logo',src:'Wikimedia',u:E.kp.wurl});if(E.kp?.img)first.push({t:E.kp.img,f:E.kp.img,title:E.kp.title,src:E.kp.wsrc||'Wikipedia',u:E.kp.wurl});if(E.fd?.img&&E.fd.img!==E.kp?.img)first.push({t:E.fd.img,f:E.fd.img,title:E.fd.title,src:'Fandom',u:E.fd.url});got.push(...addImgs(st,first));st.step=2;st.foff=0;st.after2=1}
   else if(st.step===1){if(!st.fw){st.fw=[...new Set([...(E.fd?[E.fd.w]:[]),...fandomAll(cleanQ(q),E.web)])];st.fi=0}const w=st.fw[st.fi];if(!w){st.step=3;continue}

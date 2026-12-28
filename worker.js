@@ -29,6 +29,33 @@ async function images(q, first) {
   return out;
 }
 
+// Pinterest pins (Pinterest's own search; falls back to Bing images of Pinterest)
+async function pins(q, bookmark) {
+  const out = [];
+  try {
+    const data = { options: { query: q, scope: 'pins', page_size: 50, bookmarks: bookmark ? [bookmark] : [] }, context: {} };
+    const src = '/search/pins/?q=' + encodeURIComponent(q);
+    const r = await fetch(`https://www.pinterest.com/resource/BaseSearchResource/get/?source_url=${encodeURIComponent(src)}&data=${encodeURIComponent(JSON.stringify(data))}`,
+      { headers: { 'user-agent': UA, accept: 'application/json', 'x-requested-with': 'XMLHttpRequest', 'x-pinterest-pws-handler': 'www/search/[scope].js' } });
+    if (r.ok) {
+      const d = await r.json();
+      for (const x of d?.resource_response?.data?.results || []) {
+        const im = x.images || {}; const big = (im['736x'] || im.orig || im['474x'] || {}).url; const th = (im['474x'] || im['236x'] || {}).url || big;
+        if (!big || x.is_promoted) continue;
+        out.push({ t: th, f: big, title: strip(x.grid_title || x.title || x.description || q).slice(0, 120), u: 'https://www.pinterest.com/pin/' + x.id + '/', src: 'Pinterest' });
+      }
+      if (out.length && bookmark) return { results: out, next: d?.resource_response?.bookmark || null };
+      if (out.length) {
+        const seen = new Set(out.map(i => i.f.split('/').pop()));
+        const more = (await images(q + ' pinterest', 0).catch(() => [])).filter(i => /pinimg\.com/.test(i.f) && !seen.has(i.f.split('/').pop())).map(i => ({ ...i, src: 'Pinterest' }));
+        return { results: out.concat(more), next: d?.resource_response?.bookmark || null };
+      }
+    }
+  } catch {}
+  const b = (await images(q + ' pinterest', 0)).filter(i => /pinimg\.com/.test(i.f)).map(i => ({ ...i, src: 'Pinterest' }));
+  return { results: b, next: null };
+}
+
 async function videos(q, first) {
   const h = await get(`https://www.bing.com/videos/asyncv2?q=${encodeURIComponent(q)}&async=content&first=${first}&count=35&adlt=strict`);
   const metas = [...h.matchAll(/mmeta="([^"]+)"/g)].map(m => { try { return JSON.parse(unesc(m[1])) } catch { return null } });
@@ -70,6 +97,7 @@ export default {
       if (type === 'ping') return new Response(JSON.stringify({ ok: true, orbit: 1 }), { headers: cors });
       if (!q) return new Response(JSON.stringify({ error: 'missing q' }), { status: 400, headers: cors });
       let data;
+      if (type === 'pins') { const r = await pins(q, u.searchParams.get('bookmark') || ''); return new Response(JSON.stringify({ ok: true, results: r.results, next: r.next }), { headers: cors }); }
       if (type === 'images') data = await images(q, first);
       else if (type === 'videos') data = await videos(q, first);
       else if (type === 'web') data = await web(q, Math.max(1, Math.min(3, +u.searchParams.get('pages') || 3)));
