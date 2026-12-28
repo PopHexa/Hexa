@@ -160,6 +160,8 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .tw .ft .bm.on{color:#1d9bf0}.tw .ft .bm.on svg,.pd .bm.on svg{fill:#1d9bf0;stroke:#1d9bf0}.pd .bm.on{color:#1d9bf0}
 .ft .pop{animation:pop .45s var(--spring)}@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 .act{display:flex;align-items:center;gap:14px;width:100%;padding:15px 16px;font-size:16px;font-weight:600;color:#fff;border-bottom:.5px solid rgba(255,255,255,.1);text-align:left}.act:last-child{border-bottom:0}.act svg{width:22px;height:22px}.act.red{color:#ff5c5c}
+.arow{display:flex;gap:10px;overflow-x:auto;padding:4px 12px 10px;scrollbar-width:none}.arow::-webkit-scrollbar{display:none}
+.ac{flex:none;width:130px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:18px;background:rgba(255,255,255,.05);text-align:center}.ac .av{width:56px;height:56px;border-radius:50%;overflow:hidden;background:#111}.ac .av img{width:100%;height:100%;object-fit:cover}.ac b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ac small{color:var(--sub);font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ac .fbtn{margin-top:6px;padding:7px 14px}
 .who2{margin:6px 12px 10px;border-radius:20px;padding:12px 4px 4px}.who2 h4{margin:0 12px 6px;font-size:17px;display:flex;justify-content:space-between}.who2 h4 button{color:var(--sub);font-size:15px}
 .wrow{display:flex;align-items:center;gap:11px;padding:10px 12px}.wrow .av{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;background:#111;display:grid;place-items:center;font-weight:800}.wrow .av img{width:100%;height:100%;object-fit:cover}
 .wrow .who{flex:1;min-width:0}.wrow .who b{display:block;font-size:15px}.wrow .who small{display:block;color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -193,6 +195,8 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .tw .nm span{color:var(--sub);font-size:14px;overflow:hidden;text-overflow:ellipsis}
 .tw .tx{display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;line-height:1.42;margin:3px 0 8px;white-space:pre-line;word-wrap:break-word;user-select:text;-webkit-user-select:text}
 .tw .im{width:100%;max-height:420px;object-fit:cover;border-radius:18px;border:.5px solid rgba(255,255,255,.15);margin-bottom:8px;display:block;background:#111}
+.tw .ft.x{justify-content:space-between;gap:0;padding-right:10px}.tw .ft.x button{min-width:44px;font-size:13px}.tw .ft.x i{font-style:normal;min-width:1ch}
+.tw .nm .tag{flex:none}.tw .nm span{margin-left:2px}
 .tw .ft{display:flex;gap:26px;color:var(--sub);font-size:13px;align-items:center}
 .tw .ft button{display:flex;gap:6px;align-items:center;color:var(--sub);padding:4px 0}
 .tw .ft svg{width:18px;height:18px}
@@ -868,12 +872,22 @@ const rss=async(url,topic,o={})=>{try{const d=await jget('https://api.rss2json.c
   return {id:'n'+(i.guid||i.link).slice(-60),topic,ts,name:o.name||src||'News',handle:o.handle||(src?src:'News'),av:o.av||i.link,text:t+(desc&&!desc.startsWith(t.slice(0,30))?'\n'+desc:''),img:img&&/^https?:/.test(img)?img:null,tag:o.tag||null,u:i.link}}).filter(x=>x.ts&&Date.now()-x.ts<30*864e5)}catch{return[]}};
 const gnews=(q,topic,o)=>rss(`https://news.google.com/rss/search?q=${encodeURIComponent(q+' when:7d')}&hl=en-US&gl=US&ceid=US:en`,topic,o);
 const bing=(q,topic,o)=>rss(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss`,topic,{desc:1,...o});
+const ADULT=/(🔞|🍆|💦|\bnsfw\b|\b18\s?\+|\bporn|\bnude|\bnudes\b|\bnaked\b|\bsex(y|ual)?\b|\bhorny\b|\blewd\b|\bhentai\b|\bonlyfans\b|\bfansly\b|\bkink|\bfetish|\bcum\b|\bcock\b|\bdick\b|\bpussy\b|\bboobs?\b|\btits\b|\bthirst|\barmpits?\b|\bfeet pics\b|\bvirgin\b|\bmilf\b|\bbdsm\b|\bfuta|\byiff|\bmusk\b|\bcommissions? open\b.*\b(adult|spicy)\b|\bspicy art\b|\bcovered in\b|\bthicc|\bbooty\b|\bbikini|\blingerie|\bbussy\b|\bsimp\b|\bdtf\b|\bcomms? open\b|\bcommissions? open\b|\bmature content\b|\bminors? dni\b|\bafter dark\b)/i;
+const badLabels=o=>(o?.labels||[]).some(l=>l&&l.val)||(o?.record?.labels?.values||[]).length>0;
+function unsafePost(p){const a=p.author||{};return badLabels(p)||badLabels(a)||ADULT.test(p.record?.text||'')||ADULT.test((a.displayName||'')+' '+(a.description||'')+' '+(a.handle||''))||(p.embed&&badLabels(p.embed.record))}
 const bskyItem=(p,topic,o={})=>{const r=p.record||{};const img=p.embed?.images?.[0]?.thumb||p.embed?.media?.images?.[0]?.thumb||p.embed?.external?.thumb||null;
- return {id:'b'+p.cid,topic,ts:Date.parse(r.createdAt||p.indexedAt),name:o.name||p.author.displayName||p.author.handle,handle:'@'+p.author.handle.replace('.bsky.social',''),avImg:p.author.avatar,text:r.text||'',img,tag:['Post','new'],
+ return {bad:unsafePost(p),en:!(r.langs&&r.langs.length)||r.langs.some(l=>/^en/.test(l)),id:'b'+p.cid,topic,ts:Date.parse(r.createdAt||p.indexedAt),name:o.name||p.author.displayName||p.author.handle,handle:'@'+p.author.handle.replace('.bsky.social',''),avImg:p.author.avatar,text:r.text||'',img,tag:['Post','new'],
   stats:`${p.likeCount||0} likes · ${p.replyCount||0} replies`,uri:p.uri,bh:p.author.handle,n:{likes:p.likeCount||0,reposts:p.repostCount||0,quotes:p.quoteCount||0,replies:p.replyCount||0},u:`https://bsky.app/profile/${p.author.handle}/post/${p.uri.split('/').pop()}`}};
 async function wikiCard(q){try{const r=await wiki(q);const w=r&&r[0];if(!w)return[];const sm=await wikiSummary(w.t);if(!sm||!sm.extract)return[];return [{id:'wk'+sm.title,topic:q,ts:Date.now()-36e5,name:sm.title,handle:'Wikipedia',av:'https://en.wikipedia.org',text:sm.extract.split('. ').slice(0,2).join('. ')+'.',img:sm.thumbnail?.source||null,tag:['About','off'],u:sm.content_urls?.mobile?.page}]}catch{return[]}}
 async function bskyHot(topic){try{const d=await jget('https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed='+encodeURIComponent('at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot')+'&limit=30',7000);return (d.feed||[]).filter(f=>!f.reason&&!(f.post.labels||[]).length).map(f=>({...bskyItem(f.post,topic),tag:['Trending','new']}))}catch{return[]}}
-async function bskySearch(q,topic,sort='top'){try{const d=await jget(`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&sort=${sort}&limit=25&lang=en&since=${new Date(Date.now()-14*864e5).toISOString()}`,7000);const w=q.toLowerCase().replace(/"/g,'').split(/\s+/);return (d.posts||[]).filter(p=>(p.likeCount||0)>=(sort==='top'?5:2)&&w.every(x=>new RegExp('(^|[^a-z0-9])'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])').test((p.record?.text||'').toLowerCase()))).map(p=>bskyItem(p,topic))}catch{return[]}}
+async function bskyActors(q){try{const d=await jget(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=12`,6000);
+ return (d.actors||[]).filter(a=>!badLabels(a)&&!ADULT.test((a.displayName||'')+' '+(a.description||'')+' '+a.handle)&&a.avatar&&(a.displayName||'').length).slice(0,6).map(a=>({h:a.handle.replace('.bsky.social','').replace(/[^A-Za-z0-9_]/g,'_').slice(0,30),n:a.displayName,q:a.displayName,bsky:a.handle,avImg:a.avatar,d:(a.description||'').split('\n')[0].slice(0,80)}))}catch{return[]}}
+async function topicFeed(q,topic){const acc=(await bskyActors(q)).slice(0,6);
+ const feeds=await Promise.all(acc.map(a=>bskyAuthor(a.bsky,topic,a.n).then(r=>r.filter(x=>!x.bad&&x.en).slice(0,8)).catch(()=>[])));
+ const w=q.toLowerCase().split(/\s+/);const pop=(await bskySearch(q,topic)).filter(x=>(x.n?.likes||0)>=50);
+ return [...feeds.flat(),...pop]}
+const acctsHTML=list=>`<div class="who2 glass"><h4>Accounts</h4><div class="arow">${list.map(a=>`<div class="ac"><div class="av"><img src="${esc(a.avImg)}" alt=""></div><b>${esc(a.n)}</b><small>@${esc(a.bsky.replace('.bsky.social',''))}</small><button class="fbtn ${isFol(a.h)?'on':''}" data-fw='${esc(JSON.stringify({h:a.h,n:a.n,q:a.n,bsky:a.bsky,avImg:a.avImg}))}'>${isFol(a.h)?'Following':'Follow'}</button></div>`).join('')}</div></div>`;
+async function bskySearch(q,topic,sort='top'){try{const d=await jget(`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&sort=${sort}&limit=25&lang=en&since=${new Date(Date.now()-14*864e5).toISOString()}`,7000);const w=q.toLowerCase().replace(/"/g,'').split(/\s+/);return (d.posts||[]).filter(p=>(p.likeCount||0)>=(sort==='top'?10:3)&&w.every(x=>new RegExp('(^|[^a-z0-9])'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])').test((p.record?.text||'').toLowerCase()))).map(p=>bskyItem(p,topic)).filter(x=>!x.bad)}catch{return[]}}
 async function bskyAuthor(h,topic,name){try{const d=await jget(`https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${encodeURIComponent(h.includes('.')?h:h.toLowerCase()+'.bsky.social')}&limit=15&filter=posts_no_replies`);
  return (d.feed||[]).filter(f=>!f.reason).map(f=>bskyItem(f.post,topic,{name})).filter(x=>Date.now()-x.ts<30*864e5)}catch{return[]}}
 /* followed accounts */
@@ -888,46 +902,55 @@ async function acctPosts(f){const t='@'+f.h.toLowerCase();const nm=(f.q||f.n||f.
  return [...own,...about]}
 const SRC={
  'trending':()=>Promise.all([bskyHot('trending'),reddit('r/popular/hot.json','trending'),reddit(`search.json?q=${encodeURIComponent('url:x.com OR url:twitter.com')}&sort=hot&t=day`,'trending')]),
- 'fortnite':()=>Promise.all([fnOfficial(),fnLeaks(),bskySearch('fortnite','fortnite'),bskySearch('fortnite leak','fortnite','latest'),reddit(handleQ('HYPEX'),'fortnite'),reddit(handleQ('ShiinaBR'),'fortnite'),reddit('r/FortniteLeaks/new.json','fortnite'),reddit('r/FortNiteBR/hot.json','fortnite')]),
- 'the weeknd':()=>Promise.all([itunes(479756766,'the weeknd','The Weeknd'),bskySearch('weeknd','the weeknd'),bskySearch('weeknd','the weeknd','latest'),reddit(handleQ('theweeknd'),'the weeknd'),reddit('r/TheWeeknd/new.json','the weeknd')]),
- 'world news':()=>Promise.all([bskySearch('breaking news','world news'),bskySearch('breaking','world news','latest'),reddit('r/worldnews/hot.json','world news')])};
-const srcFor=t=>SRC[t]||(t.startsWith('@')?()=>{const f=FOL.find(x=>'@'+x.h.toLowerCase()===t)||{h:t.slice(1),n:t.slice(1)};return acctPosts(f)}:()=>Promise.all([
- bskySearch(t,t),bskySearch(t,t,'latest'),
+ 'fortnite':()=>Promise.all([fnOfficial(),fnLeaks(),topicFeed('fortnite','fortnite'),topicFeed('fortnite leaks','fortnite'),reddit(handleQ('HYPEX'),'fortnite'),reddit(handleQ('ShiinaBR'),'fortnite'),reddit('r/FortniteLeaks/new.json','fortnite'),reddit('r/FortNiteBR/hot.json','fortnite')]),
+ 'the weeknd':()=>Promise.all([itunes(479756766,'the weeknd','The Weeknd'),topicFeed('weeknd','the weeknd'),reddit(handleQ('theweeknd'),'the weeknd'),reddit('r/TheWeeknd/new.json','the weeknd')]),
+ 'world news':()=>Promise.all([topicFeed('breaking news','world news'),topicFeed('world news','world news'),reddit('r/worldnews/hot.json','world news')])};
+const srcFor=t=>t==='@liked'?()=>Promise.all(Object.entries(LAH).sort((a,b)=>(LA[b[0]]||0)-(LA[a[0]]||0)).slice(0,5).map(([h,v])=>bskyAuthor(h,'@liked',v.n))):SRC[t]||(t.startsWith('@')?()=>{const f=FOL.find(x=>'@'+x.h.toLowerCase()===t)||{h:t.slice(1),n:t.slice(1)};return acctPosts(f)}:()=>Promise.all([
+ topicFeed(t,t),
  reddit(`search.json?q=${encodeURIComponent(`${t} (url:x.com OR url:twitter.com)`)}&sort=new&t=month`,t),
  reddit(`search.json?q=${encodeURIComponent(t)}&sort=new&t=week`,t,t.replace(/\b\w/g,c=>c.toUpperCase()))]));
-const cache=(()=>{try{const c=store.get('ncache',{});const now=Date.now();Object.keys(c).forEach(k=>{if(now-c[k].at>36e5*12)delete c[k];else c[k].at=0});return c}catch{return{}}})();
+const cache=(()=>{try{const c=store.get('ncache',{});const now=Date.now();Object.keys(c).forEach(k=>{if(now-c[k].at>36e5*12)delete c[k];else{c[k].at=0;c[k].items=c[k].items.filter(x=>!x.bad&&!ADULT.test(x.text||'')&&!ADULT.test(x.name||''))}});return c}catch{return{}}})();
 let cacheSaveT=null;function saveCache(){clearTimeout(cacheSaveT);cacheSaveT=setTimeout(()=>{try{const o={};Object.keys(cache).forEach(k=>{o[k]={at:Date.now(),items:cache[k].items.slice(0,40)}});store.set('ncache',o)}catch{try{localStorage.removeItem('br_ncache')}catch{}}},800)}
-var getTopic=async function(t,force){if(!force&&cache[t]&&Date.now()-cache[t].at<5*6e4)return cache[t].items;let items=(await srcFor(t)()).flat();if(!items.length&&cache[t]?.items.length)items=cache[t].items;cache[t]={at:Date.now(),items};saveCache();return items}
+var getTopic=async function(t,force){if(!force&&cache[t]&&Date.now()-cache[t].at<5*6e4)return cache[t].items;let items=(await srcFor(t)()).flat().filter(x=>x&&!x.bad&&!ADULT.test(x.text||'')&&!ADULT.test(x.name||'')&&!ADULT.test(x.handle||''));if(!items.length&&cache[t]?.items.length)items=cache[t].items;cache[t]={at:Date.now(),items};saveCache();return items}
 let nTab='for you';
 function topics(){return Object.keys(INT).sort((a,b)=>INT[b]-INT[a])}
 const cap=t=>t.replace(/\b\w/g,c=>c.toUpperCase());
 function renderChips(){$('nChips').innerHTML=['for you',...topics()].map(t=>`<button class="glass tap ${t===nTab?'on':''}" data-t="${esc(t)}">${t==='for you'?'For You':t==='trending'?'🔥 Trending':esc(t.startsWith('@')?t:cap(t))}</button>`).join('')}
-const twHTML=it=>{const liked=LIKES.includes(it.id);if(it.who)return whoHTML(it.who);
- if(it.tweet)return `<div class="tw emb" data-id="${esc(it.id)}"><div class="bd"><div class="nm"><b>${esc(it.name)}</b><i class="tag new">Tweet</i><span>· ${ago(it.ts)}</span></div><div class="tweet" data-tweet="${esc(it.tweet)}"><div class="tx">${esc(it.text)}</div></div>
- <div class="ft"><button class="lk ${liked?'on':''}" data-like="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.3-8.6C1.2 8.6 2.8 5 6.3 5c2 0 3.2 1.1 3.7 2 .5-.9 1.7-2 3.7-2 3.5 0 5.1 3.6 3.6 6.4C19 15.6 12 20 12 20z"/></svg>${liked?'Liked':'Like'}</button><button class="bm ${isBm(it.id)?'on':''}" data-bm="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4.5L6 21z"/></svg></button>${it.stats?`<span>${esc(it.stats)}</span>`:''}</div></div></div>`;
+const cnt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.0','')+'M':v>=1e3?(v/1e3).toFixed(1).replace('.0','')+'K':v>0?String(v):'';
+const ftHTML=it=>{const liked=LIKES.includes(it.id),n=it.n||{};const lk=(n.likes??n.upvotes??0)+(liked?1:0);
+ return `<div class="ft x"><button data-open-post="${esc(it.id)}" aria-label="Replies"><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3.5 5.8L4 19l1.1-3.3A6.8 6.8 0 0 1 4 12z"/></svg><i>${cnt(n.replies||0)}</i></button>
+ <button class="lk ${liked?'on':''}" data-like="${esc(it.id)}" data-base="${lk-(liked?1:0)}" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.3-8.6C1.2 8.6 2.8 5 6.3 5c2 0 3.2 1.1 3.7 2 .5-.9 1.7-2 3.7-2 3.5 0 5.1 3.6 3.6 6.4C19 15.6 12 20 12 20z"/></svg><i>${cnt(lk)}</i></button>
+ <button class="bm ${isBm(it.id)?'on':''}" data-bm="${esc(it.id)}" aria-label="Bookmark"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4.5L6 21z"/></svg></button>
+ <button data-open="${esc(it.id)}" aria-label="Open"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg></button></div>`};
+const twHTML=it=>{if(it.who)return whoHTML(it.who);if(it.accts)return acctsHTML(it.accts);
+ if(it.tweet)return `<div class="tw emb" data-id="${esc(it.id)}"><div class="bd"><div class="nm"><b>${esc(it.name)}</b><i class="tag new">Tweet</i><span>· ${ago(it.ts)}</span></div><div class="tweet" data-tweet="${esc(it.tweet)}"><div class="tx">${esc(it.text)}</div></div>${ftHTML(it)}</div></div>`;
  return `<div class="tw" data-id="${esc(it.id)}">
  <div class="av glass"${it.avImg?' style="padding:0"':''}><img src="${esc(it.avImg||fav(it.av))}" ${it.avImg?'style="width:100%;height:100%;border-radius:50%;object-fit:cover"':''} alt="" onerror="this.replaceWith(document.createTextNode('${esc((it.name||'?')[0])}'))"></div>
- <div class="bd"><div class="nm"><b>${esc(it.name)}</b>${it.tag?`<i class="tag ${it.tag[1]}">${esc(it.tag[0])}</i>`:''}<span>· ${esc(it.handle)} · ${ago(it.ts)}</span></div>
+ <div class="bd"><div class="nm"><b>${esc(it.name)}</b>${it.tag?`<i class="tag ${it.tag[1]}">${esc(it.tag[0])}</i>`:''}<span>${esc(it.handle)} · ${ago(it.ts)}</span></div>
  <div class="tx">${esc(it.text)}</div>${it.img?`<img class="im" src="${esc(it.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}
- <div class="ft"><button class="lk ${liked?'on':''}" data-like="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.3-8.6C1.2 8.6 2.8 5 6.3 5c2 0 3.2 1.1 3.7 2 .5-.9 1.7-2 3.7-2 3.5 0 5.1 3.6 3.6 6.4C19 15.6 12 20 12 20z"/></svg>${liked?'Liked':'Like'}</button><button class="bm ${isBm(it.id)?'on':''}" data-bm="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4.5L6 21z"/></svg></button>${it.stats?`<span>${esc(it.stats)}</span>`:''}<button data-open="${esc(it.id)}"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button></div></div></div>`};
+ ${ftHTML(it)}</div></div>`};
 let shown=[],nSeq=0;
 async function loadNews(force){
  const my=++nSeq; renderChips(); const L=$('nList');
  const same=L.dataset.tab===nTab&&shown.length&&force;$('newPill').classList.remove('on');
  if(!L.children.length||L.dataset.tab!==nTab){L.innerHTML='<div class="nload">Loading the latest…</div>'}else if(!same)L.classList.add('ld');L.dataset.tab=nTab;
  let list;
- if(nTab==='for you'){const ts=[...topics().filter(goodTopic).slice(0,6),...FOL.map(f=>'@'+f.h.toLowerCase())];const res=await Promise.all(ts.map(t=>getTopic(t,force).catch(()=>[])));
+ if(nTab==='for you'){const ts=[...topics().filter(goodTopic).slice(0,6),...FOL.map(f=>'@'+f.h.toLowerCase()),...(Object.keys(LAH).length?['@liked']:[])];const res=await Promise.all(ts.map(t=>getTopic(t,force).catch(()=>[])));
   const likedTopics={};LIKES.forEach(id=>{const it=Object.values(cache).flatMap(c=>c.items).find(x=>x.id===id);if(it)likedTopics[it.topic]=(likedTopics[it.topic]||0)+1});
   BMK.forEach(b=>{likedTopics[b.topic]=(likedTopics[b.topic]||0)+1.5});
-  const now=Date.now();list=res.flat().filter(okItem).map(it=>({it,sc:(INT[it.topic]||(it.topic.startsWith('@')?5:1))+(likedTopics[it.topic]||0)*2-(NI.t[it.topic]||0)-(NI.n[it.name]||0)*1.5+(SEENP.has(it.id)?0:3)-((now-it.ts)/36e5)/6+Math.random()*1.2})).sort((a,b)=>b.sc-a.sc).map(x=>x.it)}
+  const now=Date.now();list=res.flat().filter(okItem).map(it=>({it,sc:(INT[it.topic]||(it.topic.startsWith('@')?5:1))+(likedTopics[it.topic]||0)*2-(NI.t[it.topic]||0)-(NI.n[it.name]||0)*1.5+Math.min(6,(LA[it.bh||it.name]||0))+(SEENP.has(it.id)?0:3)-((now-it.ts)/36e5)/6+Math.random()*1.2})).sort((a,b)=>b.sc-a.sc).map(x=>x.it)}
  else if(nTab==='bookmarks'){list=BMK.slice()}
  else{list=(await getTopic(nTab,force)).filter(okItem).sort((a,b)=>b.ts-a.ts);
-  if(!nTab.startsWith('@')){const main=list.filter(x=>!x.id.startsWith('b')),posts=list.filter(x=>x.id.startsWith('b'));const wk=main.filter(x=>x.id.startsWith('wk'));const rest=main.filter(x=>!x.id.startsWith('wk'));
+  if(!nTab.startsWith('@')){const now=Date.now();const per={};
+   const qw=nTab.split(/\s+/).filter(w=>w.length>2);list=list.map(x=>({x,sc:Math.log10(1+((x.n?.likes??x.n?.upvotes)||0))*2-((now-x.ts)/36e5)/12+(x.tweet?2:0)+(qw.some(w=>(x.name||'').toLowerCase().includes(w))?4:0)+(x.id.startsWith('fn')||x.id.startsWith('lk')?2:0)})).sort((a,b)=>b.sc-a.sc).map(o=>o.x)
+    .filter(x=>{const a=x.bh||x.name;per[a]=(per[a]||0)+1;return per[a]<=2});
+   const acc=await bskyActors(nTab);if(acc.length)list.splice(Math.min(2,list.length),0,{id:'accts'+nTab,ts:now,accts:acc,topic:nTab})}
+  if(false){const main=list.filter(x=>!x.id.startsWith('b')),posts=list.filter(x=>x.id.startsWith('b'));const wk=main.filter(x=>x.id.startsWith('wk'));const rest=main.filter(x=>!x.id.startsWith('wk'));
    list=[...wk];rest.forEach((x,i)=>{list.push(x);if(i%4===3&&posts.length)list.push(posts.shift())});list.push(...posts)}}
  if(my!==nSeq)return;
  renderView();
  if(nTab.startsWith('@')){FSEEN[nTab]=Date.now();saveFol();renderAcc()}
- if(same){const have=new Set(shown.map(x=>x.id)),hk=new Set(shown.map(tkey));const fresh=list.filter(x=>x.ts&&!have.has(x.id)&&!hk.has(tkey(x))).sort((a,b)=>(SEENP.has(a.id)-SEENP.has(b.id))).slice(0,15);
+ if(same){const have=new Set(shown.map(x=>x.id)),hk=new Set(shown.map(tkey));const os=onScreen();const fresh=list.filter(x=>x.ts&&!x.accts&&!have.has(x.id)&&!hk.has(tkey(x))&&!os.ids.has(x.id)&&!os.tx.has(tkey(x))).sort((a,b)=>(SEENP.has(a.id)-SEENP.has(b.id))).slice(0,15);
   L.classList.remove('ld');if(!fresh.length){toast('You’re up to date');return}
   fresh.forEach(x=>{nSeen.add(x.id);nSeen.add(tkey(x))});const pids=new Set(fresh.map(x=>x.id));pool=pool.filter(x=>!pids.has(x.id));
   shown.unshift(...fresh);L.insertAdjacentHTML('afterbegin',fresh.map(twHTML).join(''));markSeen(fresh);embedTweets();
@@ -938,14 +961,16 @@ async function loadNews(force){
  store.set('newsSeen',Date.now());$('bNews').classList.remove('has')}
 let pool=[],nSeen=new Set(),moreRound=0,moreDone=false,moreBusy=false;
 const tkey=x=>(x.text||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,50);
-function dedupe(a){return a.filter(x=>{if(!x.ts||nSeen.has(x.id)||nSeen.has(tkey(x)))return false;nSeen.add(x.id);nSeen.add(tkey(x));return true})}
+const safeIt=x=>x&&!x.bad&&!ADULT.test(x.text||'')&&!ADULT.test(x.name||'')&&!ADULT.test(x.handle||'');
+function dedupe(a){return a.filter(x=>{if(!x.accts&&!x.who&&!safeIt(x))return false;if(!x.ts||nSeen.has(x.id)||nSeen.has(tkey(x)))return false;nSeen.add(x.id);nSeen.add(tkey(x));return true})}
 function footer(t){let f=$('nMore');if(!f){f=document.createElement('div');f.id='nMore';f.className='nload'}f.innerHTML=t;$('nList').appendChild(f)}
-function showMore(){const L=$('nList');const next=pool.splice(0,20);if(!next.length)return false;shown.push(...next);markSeen(next);
+const onScreen=()=>{const ids=new Set(),tx=new Set();document.querySelectorAll('#nList .tw').forEach(e=>{ids.add(e.dataset.id);const t=e.querySelector('.tx');if(t)tx.add(t.textContent.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,50))});return {ids,tx}};
+function showMore(){const L=$('nList');const os=onScreen();pool=pool.filter(x=>x.accts||x.who||(!os.ids.has(x.id)&&!os.tx.has(tkey(x))));const next=pool.splice(0,20);if(!next.length)return false;shown.push(...next);markSeen(next);
  if(nTab==='for you'){const sg=suggestAcc(3);if(sg.length&&next.length>=8)next.splice(Math.min(7+(whoAt++%2)*5,next.length),0,{id:'who'+Date.now(),who:sg})}
  $('nMore')?.remove();L.insertAdjacentHTML('beforeend',next.map(twHTML).join(''));embedTweets();footer('<span class="spin1"></span> Loading more…');return true}
 // extra, deeper sources for scrolling further
 function deeper(t,r){const f=t.startsWith('@')&&FOL.find(x=>'@'+x.h.toLowerCase()===t);const q=f?f.n:t==='trending'?'':t==='world news'?'news':t;
- const R=[()=>q?bskySearch(q,t,'latest'):bskyHot(t),()=>q?bskySearch(q+' new',t,'latest'):Promise.resolve([]),()=>q?bskySearch(q,t,'top'):Promise.resolve([])];
+ const R=[()=>q?topicFeed(q+' news',t):bskyHot(t),()=>q?topicFeed(q+' updates',t):Promise.resolve([]),()=>q?bskySearch(q,t,'top').then(a=>a.filter(x=>(x.n?.likes||0)>=30)):Promise.resolve([])];
  return R[r]?R[r]().catch(()=>[]):Promise.resolve([])}
 async function loadMore(){if(moreBusy||moreDone||nTab==='bookmarks')return;if(showMore())return;moreBusy=true;const tab=nTab,my=nSeq;
  try{while(!pool.length&&moreRound<3){const ts=tab==='for you'?[...topics(),...FOL.map(f=>'@'+f.h.toLowerCase())]:[tab];
@@ -1011,7 +1036,7 @@ $('nChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 nTab='for you';
 renderAcc();
 /* ---- bookmarks, not interested, seen, suggestions, post page ---- */
-let BMK=store.get('bmk',[]);const NI=store.get('notint',{t:{},n:{},ids:[]});let SEENP=new Set(store.get('nseenp',[]));let whoAt=0,WHO_X=store.get('whox',[]);
+let BMK=store.get('bmk',[]).filter(x=>!x.bad&&!ADULT.test(x.text||''));const LA=store.get('likeda',{}),LAH=store.get('likedah',{});const NI=store.get('notint',{t:{},n:{},ids:[]});let SEENP=new Set(store.get('nseenp',[]));let whoAt=0,WHO_X=store.get('whox',[]);
 const isBm=id=>BMK.some(b=>b.id===id);
 const okItem=x=>!NI.ids.includes(x.id)&&(NI.n[x.name]||0)<3;
 function markSeen(a){a.forEach(x=>SEENP.add(x.id));const arr=[...SEENP].slice(-2500);SEENP=new Set(arr);store.set('nseenp',arr)}
@@ -1019,9 +1044,13 @@ const findIt=id=>shown.find(x=>x.id===id)||BMK.find(x=>x.id===id)||Object.values
 function toggleBm(id,btns){const it=findIt(id);const i=BMK.findIndex(b=>b.id===id);
  if(i>=0){BMK.splice(i,1);toast('Removed from Bookmarks')}else if(it){const c={...it};delete c.who;BMK.unshift(c);buzz();toast('Added to your Bookmarks')}
  store.set('bmk',BMK.slice(0,300));document.querySelectorAll(`[data-bm="${CSS.escape(id)}"]`).forEach(b=>{b.classList.toggle('on',i<0);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')})}
-function toggleLike(id){const it=findIt(id);const i=LIKES.indexOf(id);
- if(i>=0)LIKES.splice(i,1);else{LIKES.unshift(id);if(it)INT[it.topic]=(INT[it.topic]||0)+1;buzz()}saveInt();
- document.querySelectorAll(`[data-like="${CSS.escape(id)}"]`).forEach(b=>{b.classList.toggle('on',i<0);if(b.lastChild.nodeType===3)b.lastChild.textContent=i<0?'Liked':'Like';b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')})}
+function toggleLike(id){const it=findIt(id);const i=LIKES.indexOf(id);const on=i<0;
+ if(!on)LIKES.splice(i,1);else{LIKES.unshift(id);buzz()}
+ if(it){const d=on?1:-1;INT[it.topic]=Math.max(.5,(INT[it.topic]||0)+2*d);const a=it.bh||it.name;if(a){LA[a]=Math.max(0,(LA[a]||0)+2*d);if(!LA[a])delete LA[a];store.set('likeda',LA)}
+  if(on){if(it.bh)LAH[it.bh]={n:it.name,av:it.avImg,at:Date.now()};store.set('likedah',LAH);toast('Liked — you’ll see more like this');delete cache['@liked']}}
+ saveInt();
+ document.querySelectorAll(`[data-like="${CSS.escape(id)}"]`).forEach(b=>{b.classList.toggle('on',on);const c=b.querySelector('i');if(c)c.textContent=cnt(+(b.dataset.base||0)+(on?1:0));if(b.lastChild.nodeType===3)b.lastChild.textContent=on?'Liked':'Like';
+  const s=b.querySelector('svg');s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop')})}
 function notInterested(id){const it=findIt(id);NI.ids.push(id);NI.ids=NI.ids.slice(-1000);
  if(it){NI.t[it.topic]=(NI.t[it.topic]||0)+1.5;NI.n[it.name]=(NI.n[it.name]||0)+1;if(INT[it.topic]&&!(it.topic in DEF_INT))INT[it.topic]=Math.max(.5,INT[it.topic]-1.5);saveInt()}
  store.set('notint',NI);document.querySelectorAll(`.tw[data-id="${CSS.escape(id)}"]`).forEach(el=>{el.style.maxHeight=el.offsetHeight+'lpX';requestAnimationFrame(()=>el.classList.add('gone'));setTimeout(()=>el.remove(),600)});
@@ -1032,7 +1061,7 @@ const CLUSTERS=[
  {k:['weeknd','music','album','rap','drake','travis','song','kendrick','carti'],a:[['theweeknd','The Weeknd','"The Weeknd"'],['trvisXX','Travis Scott','"Travis Scott"'],['Drake','Drake','Drake rapper'],['kendricklamar','Kendrick Lamar','"Kendrick Lamar"'],['MetroBoomin','Metro Boomin','"Metro Boomin"'],['playboicarti','Playboi Carti','"Playboi Carti"'],['PopBase','Pop Base','pop music news']]},
  {k:['world news','news','politic','war','election'],a:[['BBCBreaking','BBC Breaking','BBC breaking news'],['AP','The AP','Associated Press news'],['Reuters','Reuters','Reuters world news']]},
  {k:['nba','basketball','lebron','curry'],a:[['NBA','NBA','NBA'],['ShamsCharania','Shams','Shams Charania NBA'],['BleacherReport','Bleacher Report','Bleacher Report']]},
- {k:['gta','gaming','playstation','xbox','nintendo','game','rockstar','minecraft','roblox'],a:[['RockstarGames','Rockstar Games','Rockstar Games GTA 6'],['PlayStation','PlayStation','PlayStation'],['Xbox','Xbox','Xbox news'],['NintendoAmerica','Nintendo','Nintendo news'],['IGN','IGN','IGN gaming news']]},
+ {k:['fortnite','gta','gaming','playstation','xbox','nintendo','game','rockstar','minecraft','roblox','youtuber','kreekcraft'],a:[['KreekCraft','KreekCraft','KreekCraft'],['Ninja','Ninja','Ninja Fortnite'],['Bugha','Bugha','Bugha Fortnite'],['TypicalGamer','Typical Gamer','Typical Gamer Fortnite'],['SypherPK','SypherPK','SypherPK Fortnite'],['LazarBeam','Lazarbeam','Lazarbeam'],['RockstarGames','Rockstar Games','Rockstar Games GTA 6'],['PlayStation','PlayStation','PlayStation'],['Xbox','Xbox','Xbox news'],['NintendoAmerica','Nintendo','Nintendo news'],['IGN','IGN','IGN gaming news']]},
  {k:['soccer','football','messi','ronaldo','premier league'],a:[['FabrizioRomano','Fabrizio Romano','Fabrizio Romano transfer'],['ESPNFC','ESPN FC','soccer news']]},
  {k:['trending','viral','pop culture','celebrity'],a:[['PopBase','Pop Base','pop culture news'],['DailyLoud','Daily Loud','Daily Loud'],['PopCrave','Pop Crave','Pop Crave']]}];
 function suggestAcc(n){const fol=new Set(FOL.map(f=>f.h.toLowerCase()));const out=[];
@@ -1077,6 +1106,7 @@ function feedClick(e){
  const fw=e.target.closest('[data-fw]');if(fw){const f=JSON.parse(fw.dataset.fw);if(isFol(f.h)){unFollow(f.h);fw.classList.remove('on');fw.textContent='Follow'}else{addFollow(f);fw.classList.add('on');fw.textContent='Following'}return}
  const wx=e.target.closest('[data-whox]');if(wx){const c=wx.closest('.who2');c.querySelectorAll('[data-wh]').forEach(r=>WHO_X.push(r.dataset.wh));store.set('whox',WHO_X.slice(-200));c.remove();return}
  const wh=e.target.closest('[data-wh]');if(wh){const f=JSON.parse(wh.querySelector('[data-fw]').dataset.fw);showPost({id:'acct'+f.h,acctPreview:f});return}
+ const op=e.target.closest('[data-open-post]');if(op){const it=findIt(op.dataset.openPost);if(it)showPost(it);return}
  const o=e.target.closest('[data-open]');if(o){const it=findIt(o.dataset.open);if(it?.u)open(it.u,it.name);return}
  if(e.target.closest('a,button,iframe'))return;
  const t=e.target.closest('.tw');if(t){const it=findIt(t.dataset.id);if(it)showPost(it)}}
@@ -1096,7 +1126,7 @@ $('pBack').onclick=closePost;
  P.addEventListener('touchend',end);P.addEventListener('touchcancel',end)})();
 async function showPost(it){const P=$('pBody');$('post').scrollTo({top:0});
  if(it.acctPreview){const f=it.acctPreview;P.innerHTML=`<div class="pd"><div class="ph2"><div class="av"><img src="${esc(avURL(f.h))}" alt=""></div><div class="who"><b>${esc(f.n)}</b><small>@${esc(f.h)}</small></div><button class="fbtn ${isFol(f.h)?'on':''}" data-fw='${esc(JSON.stringify(f))}'>${isFol(f.h)?'Following':'Follow'}</button></div></div><div class="rhead">Latest</div><div id="pReps"><div class="nload">Loading…</div></div>`;
-  $('post').classList.add('on');const items=(await acctPosts(f).catch(()=>[])).sort((a,b)=>b.ts-a.ts).slice(0,15);items.forEach(x=>{if(!findIt(x.id))shown.push(x)});
+  $('post').classList.add('on');const items=(await acctPosts(f).catch(()=>[])).filter(x=>!x.bad).sort((a,b)=>b.ts-a.ts).slice(0,15);items.forEach(x=>{if(!findIt(x.id))shown.push(x)});
   $('pReps').innerHTML=items.length?items.map(twHTML).join(''):'<div class="nload">No recent posts found.</div>';return}
  const a=acctOf(it),liked=LIKES.includes(it.id),n=it.n||{};const f=a&&isFol(a.h);
  const nums=it.bh?[[n.replies,'Replies'],[n.reposts,'Reposts'],[n.quotes,'Quotes'],[n.likes,'Likes']]:it.rp?[[n.upvotes,'Upvotes'],[n.replies,'Comments']]:[];
@@ -1111,7 +1141,7 @@ async function showPost(it){const P=$('pBody');$('post').scrollTo({top:0});
  const R=$('pReps');const repHTML=r=>`<div class="rep"><div class="av">${r.av?`<img src="${esc(r.av)}" alt="">`:esc((r.n||'?')[0])}</div><div style="min-width:0;flex:1"><div class="nm"><b>${esc(r.n)}</b> <span>${esc(r.h)} · ${ago(r.ts)}</span></div><div class="tx">${esc(r.t)}</div>${r.l!=null?`<div class="ft">♥ ${numf(r.l)}</div>`:''}</div></div>`;
  try{
   if(it.uri){const d=await jget(`https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri=${encodeURIComponent(it.uri)}&depth=1&parentHeight=0`);
-   const reps=(d.thread?.replies||[]).filter(r=>r.post).sort((a,b)=>(b.post.likeCount||0)-(a.post.likeCount||0)).slice(0,40).map(r=>({n:r.post.author.displayName||r.post.author.handle,h:'@'+r.post.author.handle.replace('.bsky.social',''),av:r.post.author.avatar,t:r.post.record?.text||'',ts:Date.parse(r.post.record?.createdAt||r.post.indexedAt),l:r.post.likeCount||0}));
+   const reps=(d.thread?.replies||[]).filter(r=>r.post&&!unsafePost(r.post)).sort((a,b)=>(b.post.likeCount||0)-(a.post.likeCount||0)).slice(0,40).map(r=>({n:r.post.author.displayName||r.post.author.handle,h:'@'+r.post.author.handle.replace('.bsky.social',''),av:r.post.author.avatar,t:r.post.record?.text||'',ts:Date.parse(r.post.record?.createdAt||r.post.indexedAt),l:r.post.likeCount||0}));
    R.innerHTML=reps.length?reps.map(repHTML).join(''):'<div class="nload">No replies yet.</div>'}
   else if(it.rp){const d=await jget(`https://www.reddit.com${it.rp}.json?raw_json=1&limit=40&sort=top`,9000);
    const reps=(d[1]?.data?.children||[]).filter(c=>c.kind==='t1').map(c=>c.data).map(c=>({n:'u/'+c.author,h:'',t:c.body,ts:c.created_utc*1000,l:c.score}));
