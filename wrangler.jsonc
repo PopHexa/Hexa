@@ -2,5 +2,5 @@
   // Cloudflare Worker for Orbit Search (only worker.js is deployed; the app itself stays on GitHub Pages)
   "name": "orbit",
   "main": "worker.js",
-  "compatibility_date": "2026-12-01"
+  "compatibility_date": "2025-01-01"
 }
