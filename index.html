@@ -695,9 +695,12 @@ $('laiBtn').addEventListener('click',async()=>{
  $('laiBtn').disabled=false;laiUI()});
 async function laiAnswer(q,ctx,onText,onProg){
  const eng=await loadLAI(onProg);
- const sys='You are Orbit, the AI overview in a search engine. Answer the user\'s search like Google\'s AI Overview: first a direct, correct 1-2 sentence answer, then 2-4 short bullet points ("- ") with the key reasons or facts. Use **bold** for key words. Be accurate, simple and friendly. If unsure, say so. No headings, no links.';
- const user=(ctx?`Background info (may help):\n${ctx}\n\n`:'')+`Search: ${q}`;
- const chunks=await eng.chat.completions.create({messages:[{role:'system',content:sys},{role:'user',content:user}],stream:true,temperature:.4,max_tokens:320});
+ const sys='You are Orbit, a friendly and knowledgeable assistant. Answer the user\'s question directly from your own general knowledge, in your own words. Never say you cannot browse, search or help; always give your best answer. Quietly fix obvious typos in the question. Format: start with a clear 1-2 sentence answer, then 2-4 short bullet points starting with "- " that explain why or give key facts. Use **bold** for the most important words. Keep it under 120 words. If the question sounds like the person feels sad, hopeless or unsafe, answer warmly and gently, and add that talking to someone they trust helps and that in the US or Canada they can call or text 988 any time.';
+ const msgs=[{role:'system',content:sys},
+  {role:'user',content:'why is the sky blue'},
+  {role:'assistant',content:'The sky looks blue because **sunlight scatters** off air molecules, and blue light scatters the most.\n- Sunlight contains all colors of light\n- Shorter **blue wavelengths** bounce around the sky much more than red ones\n- At sunset light travels through more air, so we see more **red and orange**'},
+  {role:'user',content:(ctx?`(Background facts that may help: ${ctx.slice(0,900)})\n\n`:'')+q}];
+ const chunks=await eng.chat.completions.create({messages:msgs,stream:true,temperature:.5,max_tokens:300});
  let out='';for await(const c of chunks){out+=c.choices[0]?.delta?.content||'';onText(out)}
  return out}
 
