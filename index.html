@@ -226,7 +226,7 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .nload{padding:30px 18px;color:var(--sub);text-align:center}
 #bNews .ndot{position:absolute;top:11px;right:calc(50% - 19px);width:9px;height:9px;border-radius:50%;background:#ff4f7b;box-shadow:0 0 0 2px #000;display:none}
 #bNews.has .ndot{display:block}
-#sres{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 58px);bottom:0;overflow-y:auto;padding:8px 16px calc(env(safe-area-inset-bottom) + 110px);-webkit-overflow-scrolling:touch;user-select:text;-webkit-user-select:text}
+#sres{overflow-x:hidden;position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 58px);bottom:0;overflow-y:auto;padding:8px 16px calc(env(safe-area-inset-bottom) + 110px);-webkit-overflow-scrolling:touch;user-select:text;-webkit-user-select:text}
 #sres h1{font-size:24px;margin:6px 4px 14px;line-height:1.2}
 .ov{border-radius:28px;padding:16px 18px 14px;margin-bottom:14px}
 .ovh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;margin-bottom:10px}
@@ -243,6 +243,20 @@ h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12
 .src span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ovk{margin-top:10px;font-size:13px;color:var(--sub)}
 .ovk button{color:var(--accent);font-weight:700}
+.stabs{display:flex;gap:2px;overflow-x:auto;margin:-6px -16px 12px;padding:0 12px;border-bottom:.5px solid rgba(255,255,255,.14);scrollbar-width:none}.stabs::-webkit-scrollbar{display:none}
+.stabs button{flex:none;padding:10px 10px 0;font-size:14.5px;font-weight:600;color:#9aa0a6;display:flex;flex-direction:column;align-items:center;gap:9px}.stabs button::after{content:"";height:3px;width:100%;border-radius:3px 3px 0 0;background:transparent}.stabs button.on{color:#fff}.stabs button.on::after{background:#8ab4f8}
+.stload{padding:40px 10px;text-align:center;color:var(--sub)}
+.igrid{columns:2;column-gap:8px}.ig{display:block;width:100%;break-inside:avoid;margin-bottom:12px;text-align:left;color:#fff}.ig img{width:100%;border-radius:14px;display:block;background:#1a1a1c;min-height:60px}.ig small{display:block;font-size:12px;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e8eaed}.ig em{font-style:normal;font-size:11px;color:#9aa0a6}
+.lbx{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:flex;flex-direction:column;justify-content:center;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 20px);animation:fadeIn .25s}.lbx img{max-width:100%;max-height:70vh;object-fit:contain;border-radius:12px;margin:0 auto}.lbb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:14px}.lbb b{width:100%;text-align:center;font-size:15px}@keyframes fadeIn{from{opacity:0}}
+.vrow{display:flex;gap:12px;width:100%;text-align:left;padding:8px 0;color:#fff}.vth{position:relative;width:150px;flex:none;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#1a1a1c}.vth img{width:100%;height:100%;object-fit:cover}.vth i{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.8);font:600 11px system-ui;font-style:normal;padding:1px 5px;border-radius:4px}.ytb{display:grid;place-items:center;background:#ff0033;font-size:28px}
+.vrow b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;font-weight:600;line-height:1.3}.vrow small{display:block;color:#9aa0a6;font-size:12px;margin-top:4px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sv{position:relative;text-align:left;color:#fff}.sv img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:14px;display:block;background:#1a1a1c}.sv i{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.7);font:600 11px system-ui;font-style:normal;padding:1px 5px;border-radius:4px}.sv b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;margin-top:5px}.sv small{color:#9aa0a6;font-size:11px}
+.nrow{display:flex;gap:12px;width:100%;text-align:left;padding:12px 2px;border-bottom:.5px solid rgba(255,255,255,.1);color:#fff;align-items:flex-start}.nrow>div{flex:1;min-width:0}.nrow small{display:flex;align-items:center;gap:6px;color:#9aa0a6;font-size:12px}.nrow small img{width:16px;height:16px;border-radius:4px}.nrow b{display:block;font-size:15.5px;font-weight:600;line-height:1.3;margin-top:5px}.nim{width:84px;height:84px;object-fit:cover;border-radius:12px;flex:none}
+.shop{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shp{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:20px;text-align:left;color:#fff}.shp img{width:28px;height:28px;border-radius:7px}.shp small{color:#8ab4f8;font-size:13px}
+.frm small{display:flex;align-items:center;gap:6px;color:#9aa0a6;font-size:12px}.frm small img{width:16px;height:16px;border-radius:4px}.frm b{display:block;margin:5px 0;font-size:15.5px}
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px}.bk{text-align:left;color:#fff}.bc{aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:#1f1f22;display:grid;place-items:center;padding:0}.bc img{width:100%;height:100%;object-fit:cover}.bc span{padding:8px;font-size:12px;text-align:center}.bk b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;margin-top:6px}.bk small{color:#9aa0a6;font-size:11px}
+.fin{border-radius:22px;overflow:hidden;height:230px;margin-bottom:14px}.fin iframe{width:100%;height:100%;border:0}
+.crow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;margin-bottom:10px}.crow>img{width:34px;height:34px;border-radius:50%}.crow>div:nth-child(2){flex:1}.crow small{display:block;color:#9aa0a6;font-size:12px}.spark{width:80px;height:30px}.spark polyline{fill:none;stroke-width:1.6}.spark.up polyline{stroke:#34c759}.spark.dn polyline{stroke:#ff453a}.cp{text-align:right}.cp .up{color:#34c759}.cp .dn{color:#ff453a}
 .res{display:block;width:100%;text-align:left;border-radius:24px;padding:14px 16px;margin-bottom:10px}
 .res .rh{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--sub);margin-bottom:6px}
 .res .rh img{width:20px;height:20px;border-radius:5px}
@@ -1273,6 +1287,55 @@ async function laiAnswer(q,ctx,onText,onProg){
  return out}
 
 let searchSeq=0;
+/* ---------- search tabs (Images, Videos, Shorts, News, Shopping, Forums, Books, Finance) ---------- */
+const STABS=[['all','All'],['images','Images'],['videos','Videos'],['shorts','Short videos'],['news','News'],['shopping','Shopping'],['forums','Forums'],['books','Books'],['finance','Finance']];
+let stSeq=0;const dur=n=>`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;const fmtN=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':String(n||0);
+async function showSTab(k,qs){const A=$('tAll'),O=$('tOther');if(k==='all'){A.hidden=false;O.hidden=true;return}
+ A.hidden=true;O.hidden=false;O.innerHTML='<div class="stload"><span class="spin1"></span> Loading…</div>';const my=++stSeq;
+ let h='';try{h=await STAB[k](qs)}catch{h=''}if(my!==stSeq)return;O.innerHTML=h||'<div class="stload">No results for this one. Try another tab.</div>'}
+const STAB={
+ async images(q){let im=[];
+  try{const d=await jget(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=40&mature=false`,8000);im=(d.results||[]).filter(r=>!ADULT.test((r.title||'')+' '+(r.tags||[]).map(t=>t.name).join(' '))).map(r=>({t:r.thumbnail||r.url,f:r.url,title:r.title||q,src:r.source||'',u:r.foreign_landing_url||r.url}))}catch{}
+  if(im.length<8){try{const d=await jget(`https://en.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=40`);(d.pages||[]).filter(p=>p.thumbnail&&p.thumbnail.url).forEach(p=>{const t=('https:'+p.thumbnail.url).replace('https:https:','https:');im.push({t,f:t.replace(/\/\d+px-/,'/640px-'),title:p.title,src:'wikipedia',u:'https://en.wikipedia.org/wiki/'+encodeURIComponent(p.key)})})}catch{}}
+  if(!im.length)return '';
+  return `<div class="igrid">${im.map(i=>`<button class="ig" data-img='${esc(JSON.stringify(i))}'><img src="${esc(i.t)}" alt="" loading="lazy" onerror="this.parentNode.remove()"><small>${esc(i.title.slice(0,50))}</small><em>${esc(i.src)}</em></button>`).join('')}</div>`},
+ async videos(q){const d=await jget(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=25&family_filter=true&sort=relevance&fields=id,title,thumbnail_360_url,duration,owner.screenname,created_time,views_total`,8000);
+  const yt=`<button class="vrow yt" data-go="https://m.youtube.com/results?search_query=${encodeURIComponent(q)}"><div class="vth ytb">▶</div><div><b>Search YouTube for “${esc(q)}”</b><small>Opens YouTube</small></div></button>`;
+  return yt+(d.list||[]).filter(v=>!ADULT.test(v.title)).map(v=>`<button class="vrow" data-go="https://www.dailymotion.com/embed/video/${v.id}?autoplay=1"><div class="vth"><img src="${esc(v.thumbnail_360_url)}" alt="" loading="lazy"><i>${dur(v.duration)}</i></div><div><b>${esc(v.title)}</b><small>Dailymotion · ${esc(v['owner.screenname']||'')} · ${fmtN(v.views_total)} views · ${ago(v.created_time*1000)}</small></div></button>`).join('')},
+ async shorts(q){const d=await jget(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=30&family_filter=true&shorter_than=1&sort=relevance&fields=id,title,thumbnail_360_url,duration,views_total`,8000);
+  const l=(d.list||[]).filter(v=>!ADULT.test(v.title));if(!l.length)return '';
+  return `<div class="sgrid">${l.map(v=>`<button class="sv" data-go="https://www.dailymotion.com/embed/video/${v.id}?autoplay=1"><img src="${esc(v.thumbnail_360_url)}" alt="" loading="lazy"><i>${dur(v.duration)}</i><b>${esc(v.title)}</b><small>${fmtN(v.views_total)} views</small></button>`).join('')}</div>`},
+ async news(q){const a=(await Promise.all([gnews(q,q),bing(q,q)])).flat().filter(x=>!ADULT.test(x.text));const seen=new Set();
+  const l=a.filter(x=>{const k=x.text.toLowerCase().slice(0,40);if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>y.ts-x.ts).slice(0,30);
+  return l.map(x=>`<button class="nrow" data-go="${esc(x.u)}"><div><small><img src="${esc(fav(x.u))}" alt="">${esc(x.handle||x.name)} · ${ago(x.ts)}</small><b>${esc(x.text.split('\n')[0])}</b></div>${x.img?`<img class="nim" src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}</button>`).join('')},
+ async shopping(q){const e=encodeURIComponent(q);const S=[['Amazon',`https://www.amazon.com/s?k=${e}`],['eBay',`https://www.ebay.com/sch/i.html?_nkw=${e}`],['Walmart',`https://www.walmart.com/search?q=${e}`],['Best Buy',`https://www.bestbuy.com/site/searchpage.jsp?st=${e}`],['Target',`https://www.target.com/s?searchTerm=${e}`],['Google Shopping',`https://www.google.com/search?tbm=shop&q=${e}`],['Amazon.ca',`https://www.amazon.ca/s?k=${e}`],['Etsy',`https://www.etsy.com/search?q=${e}`]];
+  return `<p class="hint" style="margin:4px 4px 12px">Shop “${esc(q)}” at:</p><div class="shop">${S.map(([n,u])=>`<button class="shp glass tap" data-go="${esc(u)}"><img src="${esc(fav(u))}" alt=""><b>${n}</b><small>See prices →</small></button>`).join('')}</div>`},
+ async forums(q){const [r,h]=await Promise.all([jget(`https://www.reddit.com/search.json?q=${encodeURIComponent(q)}&limit=20&raw_json=1&include_over_18=0`,7000).then(d=>(d.data?.children||[]).map(c=>c.data).filter(p=>!p.over_18)).catch(()=>[]),jget(`https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&tags=story&hitsPerPage=15`).then(d=>d.hits||[]).catch(()=>[])]);
+  const rows=[...r.map(p=>({site:'r/'+p.subreddit,t:p.title,m:`${fmtN(p.score)} upvotes · ${fmtN(p.num_comments)} comments · ${ago(p.created_utc*1000)}`,u:'https://www.reddit.com'+p.permalink,ic:'https://www.reddit.com'})),...h.map(x=>({site:'Hacker News',t:x.title,m:`${fmtN(x.points)} points · ${fmtN(x.num_comments)} comments · ${ago(x.created_at_i*1000)}`,u:'https://news.ycombinator.com/item?id='+x.objectID,ic:'https://news.ycombinator.com'}))].filter(x=>x.t&&!ADULT.test(x.t));
+  if(!rows.length)return `<button class="res glass" data-go="https://www.reddit.com/search/?q=${encodeURIComponent(q)}"><b>Search Reddit for “${esc(q)}”</b></button>`;
+  return rows.map(x=>`<button class="res glass frm" data-go="${esc(x.u)}"><small><img src="${esc(fav(x.ic))}" alt="">${esc(x.site)}</small><b>${esc(x.t)}</b><small>${x.m}</small></button>`).join('')},
+ async books(q){let l=[];
+  try{const d=await jget(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=24&fields=title,author_name,cover_i,first_publish_year,key,ratings_average`,10000);
+   l=(d.docs||[]).map(b=>({t:b.title,a:(b.author_name||[''])[0],y:b.first_publish_year,r:b.ratings_average,c:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:'',u:'https://openlibrary.org'+b.key}))}catch{}
+  if(!l.length){try{const d=await jget(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=24&safeSearch=on`);
+   l=(d.items||[]).filter(x=>x.volumeInfo?.maturityRating!=='MATURE').map(x=>{const v=x.volumeInfo;return {t:v.title,a:(v.authors||[''])[0],y:(v.publishedDate||'').slice(0,4),r:v.averageRating,c:(v.imageLinks?.thumbnail||'').replace('http:','https:'),u:v.infoLink||v.previewLink}})}catch{}}
+  l=l.filter(b=>b.t&&!ADULT.test(b.t));if(!l.length)return '';
+  return `<div class="bgrid">${l.map(b=>`<button class="bk" data-go="${esc(b.u)}"><div class="bc">${b.c?`<img src="${esc(b.c)}" alt="" loading="lazy">`:`<span>${esc(b.t)}</span>`}</div><b>${esc(b.t)}</b><small>${esc(b.a||'')}${b.y?' · '+b.y:''}${b.r?' · ★'+(+b.r).toFixed(1):''}</small></button>`).join('')}</div>`},
+ async finance(q){const T={apple:'AAPL',tesla:'TSLA',microsoft:'MSFT',google:'GOOGL',alphabet:'GOOGL',amazon:'AMZN',meta:'META',facebook:'META',nvidia:'NVDA',netflix:'NFLX',disney:'DIS',nike:'NKE',sony:'SONY',nintendo:'NTDOY',roblox:'RBLX',spotify:'SPOT',amd:'AMD',intel:'INTC',coca:'KO','coca cola':'KO',pepsi:'PEP',mcdonalds:"MCD",walmart:'WMT',costco:'COST',uber:'UBER',snapchat:'SNAP',snap:'SNAP',reddit:'RDDT',gamestop:'GME',paypal:'PYPL',visa:'V',starbucks:'SBUX',ford:'F',toyota:'TM',shopify:'SHOP','electronic arts':'EA',ea:'EA',ubisoft:'UBSFY','take two':'TTWO',rockstar:'TTWO',epic:null,boeing:'BA',palantir:'PLTR',coinbase:'COIN','s&p 500':'SPY','s&p':'SPY',nasdaq:'QQQ',dow:'DIA'};
+  const k=q.toLowerCase().replace(/\b(stock|stocks|share|shares|price)\b/g,'').trim();let sym=T[k];if(sym===undefined&&/^[a-z]{1,5}$/i.test(k)&&/stock|share|\$/i.test(q+' '))sym=k.toUpperCase();if(sym===undefined&&/^\$?[A-Z]{1,5}$/.test(q.trim()))sym=q.trim().replace('$','');
+  let h='';
+  if(sym){const cfg={symbol:sym,width:'100%',height:'100%',locale:'en',dateRange:'1M',colorTheme:'dark',isTransparent:true,autosize:true,chartOnly:false};
+   h+=`<div class="lbl">Stock</div><div class="fin glass"><iframe src="https://s.tradingview.com/embed-widget/mini-symbol-overview/?locale=en#${encodeURIComponent(JSON.stringify(cfg))}" loading="lazy"></iframe></div>`}
+  if(!sym)try{const c=await jget(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(k||q)}`);const ids=(c.coins||[]).filter(x=>x.market_cap_rank&&x.market_cap_rank<=300).slice(0,4).map(x=>x.id);
+   if(ids.length){const m=await jget(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids.join(',')}&sparkline=true&price_change_percentage=24h`);
+    h+=`<div class="lbl">Crypto</div>`+m.map(x=>{const ch=x.price_change_percentage_24h||0,sp=(x.sparkline_in_7d?.price||[]);const mn=Math.min(...sp),mx=Math.max(...sp);const pts=sp.filter((_,i)=>i%4===0).map((v,i,a)=>`${(i/(a.length-1)*100).toFixed(1)},${(30-(v-mn)/((mx-mn)||1)*28).toFixed(1)}`).join(' ');
+     return `<div class="crow glass"><img src="${esc(x.image)}" alt=""><div><b>${esc(x.name)}</b><small>${esc(x.symbol.toUpperCase())}</small></div><svg viewBox="0 0 100 32" class="spark ${ch>=0?'up':'dn'}"><polyline points="${pts}"/></svg><div class="cp"><b>$${x.current_price>=1?x.current_price.toLocaleString(undefined,{maximumFractionDigits:2}):x.current_price.toPrecision(3)}</b><small class="${ch>=0?'up':'dn'}">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(2)}%</small></div></div>`}).join('')}}catch{}
+  if(!h)h=`<div class="stload">No stock or crypto found for “${esc(q)}”.<br><small>Try a company name like “Apple” or a ticker like “$TSLA”.</small></div>`;
+  return h}};
+document.addEventListener('click',e=>{const O=e.target.closest('#tOther');if(!O)return;const im=e.target.closest('[data-img]');
+ if(im){const i=JSON.parse(im.dataset.img);const L=document.createElement('div');L.className='lbx';L.innerHTML=`<img src="${esc(i.f)}" alt=""><div class="lbb"><b>${esc(i.title)}</b><button class="pill glass tap" data-v="1">Visit page</button><button class="pill glass tap" data-x="1">Close</button></div>`;
+  L.onclick=ev=>{if(ev.target.closest('[data-v]')){L.remove();open(i.u)}else if(ev.target.closest('[data-x]')||ev.target===L)L.remove()};document.body.appendChild(L);return}
+ const g=e.target.closest('[data-go]');if(g)open(g.dataset.go)});
 async function runSearch(qs,force){
  const my=++searchSeq; learn(qs,1);
  viewURL='orbit:'+encodeURIComponent(qs); $('vHostT').textContent='Orbit Search';
@@ -1280,8 +1343,11 @@ async function runSearch(qs,force){
  $('view').classList.add('on');
  const key=getKey();
  R.innerHTML=`<button class="rq glass tap" id="rq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>${esc(qs)}</span></button>
+  <div class="stabs" id="stabs">${STABS.map(([k,l],i)=>`<button data-st="${k}" class="${i?'':'on'}">${l}</button>`).join('')}</div>
+  <div id="tOther" hidden></div><div id="tAll">
   <div class="ov glass"><div class="ovh"><div class="sp" id="ovSp"></div>${key||laiOn()?'AI Overview':'Quick answer'}</div><div class="ovt" id="ovT"><div class="sk" style="width:95%"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div><div class="srcs" id="ovS"></div></div>
-  <div class="lbl">Websites</div><div id="resList"><div class="res glass"><div class="sk" style="width:60%"></div><div class="sk"></div></div><div class="res glass"><div class="sk" style="width:50%"></div><div class="sk"></div></div></div>`;
+  <div class="lbl">Websites</div><div id="resList"><div class="res glass"><div class="sk" style="width:60%"></div><div class="sk"></div></div><div class="res glass"><div class="sk" style="width:50%"></div><div class="sk"></div></div></div></div>`;
+ $('stabs').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;buzz();$('stabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const T=$('stabs');T.scrollTo({left:b.offsetLeft-T.clientWidth/2+b.offsetWidth/2,behavior:'smooth'});showSTab(b.dataset.st,qs)};
  $('rq').onclick=()=>{openSearch();q.value=qs;suggest();setTimeout(()=>q.select(),30)};
  $('ovOn')?.addEventListener('click',()=>{$('aiKey').value='';sheet('sAI')});
  const [W,D]=await Promise.all([wiki(cleanQ(qs)),ddg(qs)]);
