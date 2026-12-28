@@ -1424,7 +1424,8 @@ function entity(q){if(ENT[q])return ENT[q];
  if(kp){const have=new Set(kp.links.map(l=>l.n));profilesFrom([...web.map(r=>r.u),...(fd?.links||[])]).forEach(l=>{if(!have.has(l.n)){have.add(l.n);kp.links.push(l)}})}
  // youtube channels: from wikidata + any channel link in web results
  const chans=new Set(kp?.yt||[]);web.forEach(r=>{const m=r.u.match(/youtube\.com\/channel\/(UC[\w-]{22})/);if(m)chans.add(m[1])});
- const out={W,web,kp,fd,chans:[...chans]};if(web.length||kp)try{localStorage.setItem('ent:'+q.toLowerCase(),JSON.stringify({at:Date.now(),e:out}))}catch{}
+ let out={W,web,kp,fd,chans:[...chans]};
+ if(!kp&&!fd&&words(cq).length>1){const ws=cq.split(/\s+/);for(let n=ws.length-1;n>=1;n--){const bq=ws.slice(0,n).join(' ');const B=await entity(bq);if(B.kp||B.fd){out={...B,web:web.length?web:B.web,baseQ:bq,mod:ws.slice(n).join(' ')};break}}}if(web.length||kp)try{localStorage.setItem('ent:'+q.toLowerCase(),JSON.stringify({at:Date.now(),e:out}))}catch{}
  return out})()}
 async function entVideos(q){const E=await entity(q);const out=[],seen=new Set();const push=v=>{if(v&&v.id&&!seen.has(v.id)){seen.add(v.id);out.push(v)}};
  const ch=(await Promise.all(E.chans.slice(0,3).map(c=>ytChannelAll(c).catch(()=>[])))).flat();
@@ -1449,7 +1450,7 @@ function kpHTML(kp,imgs){const col=[kp.img?{t:kp.img,f:kp.img,title:kp.title,u:k
  ${kp.links.length?`<div class="kpl"><h3>Profiles</h3><div>${kp.links.map(l=>`<button data-u="${esc(l.u)}" data-t="${esc(l.n)}"><span><img src="https://www.google.com/s2/favicons?domain=${esc(LOGO_DOM[l.n]||host(l.u))}&sz=128" alt="" onerror="this.replaceWith(document.createTextNode('${KP_ICON[l.n]||'🔗'}'))"></span>${esc(l.n)}</button>`).join('')}</div></div>`:''}</div>`}
 // ---- images: wikipedia (sharp) → commons (paged) → openverse (paged) → related topics; infinite
 const IMG={};
-function imgState(q){if(IMG.q!==q){IMG.q=q;IMG.list=[];IMG.seen=new Set();IMG.step=0;IMG.coff=0;IMG.ovp=1;IMG.rel=[];IMG.reli=0;IMG.done=false;IMG.busy=false}return IMG}
+function imgState(q){if(IMG.q!==q){IMG.q=q;IMG.list=[];IMG.order=[];IMG.shown=0;IMG.fw=null;IMG.fi=0;IMG.fcont=null;IMG.fpages=0;IMG.yt=null;IMG.later=null;IMG.seen=new Set();IMG.step=0;IMG.coff=0;IMG.ovp=1;IMG.rel=[];IMG.reli=0;IMG.done=false;IMG.busy=false}return IMG}
 function addImgs(st,arr){const out=[];for(const i of arr){if(!i||!i.t)continue;const k=wmKey(i.t);if(st.seen.has(k)||ADULT.test(i.title||''))continue;st.seen.add(k);st.list.push(i);out.push(i)}return out}
 async function imgsWiki(q){const ps=await wikiPages(q,50);return ps.filter(p=>p.thumbnail?.url).map(p=>({t:wmBig(p.thumbnail.url,500),f:wmBig(p.thumbnail.url,1280),title:p.title,src:'Wikipedia',u:'https://en.wikipedia.org/wiki/'+encodeURIComponent(p.key)}))}
 async function imgsCommons(q,off){const d=await jget(CAPI+`action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q+' filetype:bitmap'+NSFW_NEG)}&gsrlimit=40&gsroffset=${off}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=500`,9000);
@@ -1462,8 +1463,11 @@ async function imgsFandomPage(f){const d=await jget(`https://${f.w}.fandom.com/a
 async function imgsFandomAll(w,cont){const d=await jget(`https://${w}.fandom.com/api.php?action=query&generator=allimages&gailimit=50${cont?'&gaicontinue='+encodeURIComponent(cont):''}&gaisort=timestamp&gaidir=descending&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=500&format=json&origin=*`,8000);
  return {next:d.continue?.gaicontinue,items:Object.values(d.query?.pages||{}).filter(p=>p.imageinfo?.[0]&&/jpeg|png|webp/.test(p.imageinfo[0].mime)&&p.imageinfo[0].width>=250).map(p=>{const ii=p.imageinfo[0];return {t:ii.thumburl||ii.url,f:ii.url,title:p.title.replace(/^File:/,'').replace(/\.\w+$/,'').replace(/_/g,' '),src:w+'.fandom.com',u:ii.descriptionurl}})}}
 function avatarsFor(kp){return (kp?.links||[]).map(l=>{const m=l.u.match(/(?:x|twitter)\.com\/([^/?#]+)|instagram\.com\/([^/?#]+)|twitch\.tv\/([^/?#]+)|tiktok\.com\/@([^/?#]+)|youtube\.com\/@([^/?#]+)/);if(!m)return null;const h=m.slice(1).find(Boolean);const svc={X:'x',Instagram:'instagram',Twitch:'twitch',TikTok:'tiktok',YouTube:'youtube'}[l.n];return svc&&h?{t:`https://unavatar.io/${svc}/${h}?fallback=false`,f:`https://unavatar.io/${svc}/${h}?fallback=false`,title:`${kp.title} on ${l.n}`,src:l.n,u:l.u}:null}).filter(Boolean)}
-async function moreImgs(q){const st=imgState(q);if(st.busy||st.done)return [];st.busy=true;let got=[];const rel=x=>x.filter(i=>relevant(i.title||'',q));
- try{const E=await entity(q);
+async function moreImgs(q0){const st=imgState(q0);if(st.busy||st.done)return [];st.busy=true;let res;st.p=new Promise(r=>res=r);let g=[];try{g=await moreImgs1(q0,st);return g}finally{st.order=(st.order||[]).concat(g);st.busy=false;res();syncGrid(q0)}}
+function syncGrid(q){const st=IMG;if(st.q!==q)return;const cols=document.querySelectorAll('#igc>div');if(!cols.length)return;st.shown=st.shown||0;const o=st.order||[];if(o.length>st.shown){igPlace(cols,o.slice(st.shown));st.shown=o.length}
+ const m=$('igMore');if(m&&st.done)m.textContent=st.shown?'That’s all the images for now':'No images found'}
+async function moreImgs1(q0,st){let got=[];let q=q0;
+ try{const E=await entity(q0);if(E.baseQ)q=E.baseQ;const rel=x=>x.filter(i=>relevant(i.title||'',q));
   for(let guard=0;guard<8&&got.length<20&&!st.done;guard++){
   if(st.step===0){const first=[];if(E.kp?.img)first.push({t:E.kp.img,f:E.kp.img,title:E.kp.title,src:E.kp.wsrc||'Wikipedia',u:E.kp.wurl});if(E.fd?.img&&E.fd.img!==E.kp?.img)first.push({t:E.fd.img,f:E.fd.img,title:E.fd.title,src:'Fandom',u:E.fd.url});got.push(...addImgs(st,first));st.step=2;st.foff=0;st.after2=1}
   else if(st.step===1){if(!st.fw){st.fw=[...new Set([...(E.fd?[E.fd.w]:[]),...fandomAll(cleanQ(q),E.web)])];st.fi=0}const w=st.fw[st.fi];if(!w){st.step=3;continue}
@@ -1477,6 +1481,7 @@ async function moreImgs(q){const st=imgState(q);if(st.busy||st.done)return [];st
   else if(st.step===5){try{const r=await imgsOpenverse(q,st.ovp);got.push(...addImgs(st,rel(r)));if(r.length&&st.ovp<4)st.ovp++;else st.step=6}catch{st.step=6}}
   else st.done=true}}
  finally{st.busy=false}
+ const MOD=(ENT[q0]&&(await ENT[q0]).mod||'').toLowerCase();if(MOD){const hit=i=>(i.title||'').toLowerCase().includes(MOD);got=[...got.filter(hit),...got.filter(i=>!hit(i))]}
  // mix a few video thumbnails into every batch instead of a wall of them
  if(st.yt&&st.yt.length){const mix=[];let k=0;for(const g of got){mix.push(g);if(++k%4===0&&st.yt.length){const y=addImgs(st,[st.yt.shift()]);mix.push(...y)}}if(!got.length)mix.push(...addImgs(st,st.yt.splice(0,8)));got=mix}
  if(st.done&&st.yt&&st.yt.length){got.push(...addImgs(st,st.yt.splice(0)))}
@@ -1502,9 +1507,11 @@ async function showSTab(k,qs){const A=$('tAll'),O=$('tOther');if(k==='all'){A.hi
  A.hidden=true;O.hidden=false;O.innerHTML='<div class="stload"><span class="spin1"></span> Loading…</div>';const my=++stSeq;
  let h='';try{h=await STAB[k](qs)}catch{h=''}if(my!==stSeq)return;O.innerHTML=h||'<div class="stload">No results for this one. Try another tab.</div>'}
 const STAB={
- async images(q){const st=imgState(q);const E=await entity(q);const chips=[...(E.fd?[`${E.fd.title} fanart`,`${E.fd.title} face`,`${E.fd.title} ${E.fd.w==='youtube'?'roblox':E.fd.w}`]:[]),...(await wikiPages(q,10)).map(p=>p.title).filter(t=>t.toLowerCase()!==q.toLowerCase()&&t.length<34&&relevant(t,q))].slice(0,8);
-  if(!st.list.length)await moreImgs(q);if(!st.list.length)return '';
-  setTimeout(()=>{const cols=document.querySelectorAll('#igc>div');if(cols.length)igPlace(cols,st.list)},0);
+ async images(q){const st=imgState(q);if(st.busy&&st.p)await st.p;const E=await entity(q);const bq=E.baseQ||q;const chips=[...(E.fd?[`${E.fd.title} fanart`,`${E.fd.title} face`,`${E.fd.title} ${E.fd.w==='youtube'?'roblox':E.fd.w}`]:[]),...(await wikiPages(bq,10)).map(p=>p.title).filter(t=>t.toLowerCase()!==q.toLowerCase()&&t.length<34&&relevant(t,bq))].filter(c=>c.toLowerCase()!==q.toLowerCase()).slice(0,8);
+  if(!st.list.length)await moreImgs(q);if(st.busy&&st.p)await st.p;if(!st.list.length)return '';
+  setTimeout(async()=>{IMG.shown=0;syncGrid(q);
+   // keep loading until the screen is full (no scrolling needed)
+   const R=$('sres');for(let i=0;i<8&&!IMG.done&&IMG.q===q&&R.scrollHeight<R.clientHeight+1200;i++){if(IMG.busy&&IMG.p)await IMG.p;else await moreImgs(q)}},0);
   return `${chips.length?`<div class="chips2">${chips.map(c=>`<button data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}<div class="igc" id="igc"><div></div><div></div></div><div class="stload" id="igMore"><span class="spin1"></span></div>`},
  async images_old(q){let im=[];
   try{const d=await jget(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=40&mature=false`,8000);im=(d.results||[]).filter(r=>!ADULT.test((r.title||'')+' '+(r.tags||[]).map(t=>t.name).join(' '))).map(r=>({t:r.thumbnail||r.url,f:r.url,title:r.title||q,src:r.source||'',u:r.foreign_landing_url||r.url}))}catch{}
@@ -1552,8 +1559,8 @@ const STAB={
   return h}};
 $('sres').addEventListener('scroll',async()=>{const R=$('sres');const cols=document.querySelectorAll('#igc>div');if(!cols.length||$('tOther').hidden)return;
  if(R.scrollTop+R.clientHeight<R.scrollHeight-900)return;const q=IMG.q;if(IMG.busy||IMG.done){if(IMG.done&&$('igMore'))$('igMore').textContent='That’s all the images for now';return}
- const got=await moreImgs(q);if(q!==IMG.q)return;if(got.length)igPlace(cols,got);if(IMG.done&&$('igMore'))$('igMore').textContent='That’s all the images for now'},{passive:true});
-document.addEventListener('click',e=>{const cq=e.target.closest('#sres [data-q]');if(cq){open('orbit:'+encodeURIComponent(cq.dataset.q));return}
+ await moreImgs(q)},{passive:true});
+document.addEventListener('click',e=>{const cq=e.target.closest('#sres [data-q]');if(cq){window._pendTab=cq.closest('.chips2')?'images':null;open('orbit:'+encodeURIComponent(cq.dataset.q));return}
  const sm=e.target.closest('#sres [data-tab]');if(sm){$('stabs').querySelector(`[data-st="${sm.dataset.tab}"]`)?.click();$('sres').scrollTo({top:0});return}
  const O=e.target.closest('#tOther,#tAll');if(!O)return;const im=e.target.closest('[data-img]');
  if(im){const i=JSON.parse(im.dataset.img);const L=document.createElement('div');L.className='lbx';L.innerHTML=`<img src="${esc(i.f||i.t)}" alt="" onerror="if(this.src!=='${esc(i.t)}')this.src='${esc(i.t)}'"><div class="lbb"><b>${esc(i.title)}</b><button class="pill glass tap" data-v="1">Visit page</button><button class="pill glass tap" data-x="1">Close</button></div>`;
@@ -1591,6 +1598,7 @@ async function runSearch(qs,force){
   <div class="lbl">Websites</div><div id="resList"><div class="res glass"><div class="sk" style="width:60%"></div><div class="sk"></div></div><div class="res glass"><div class="sk" style="width:50%"></div><div class="sk"></div></div></div>
   <div id="xStories"></div><div id="xVideos"></div><div id="xImages"></div><div id="resMore"></div><div id="xPAS"></div><div id="xForums"></div></div>`;
  SCTX[qs]={};
+ if(window._pendTab){const t=window._pendTab;window._pendTab=null;setTimeout(()=>$('stabs').querySelector(`[data-st="${t}"]`)?.click(),0)}
  $('stabs').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;buzz();$('stabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const T=$('stabs');T.scrollTo({left:b.offsetLeft-T.clientWidth/2+b.offsetWidth/2,behavior:'smooth'});showSTab(b.dataset.st,qs)};
  
  $('ovOn')?.addEventListener('click',()=>{$('aiKey').value='';sheet('sAI')});
