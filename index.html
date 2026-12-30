@@ -893,7 +893,7 @@ async function quickAnswer(qs,W,D,noLead){
  try{const df=await define(qs); if(df)return {...df,special:1}}catch{}
  if(D&&D.Answer&&typeof D.Answer==='string')return {special:1,html:big(esc(D.Answer)),from:D.AbstractURL?[{t:host(D.AbstractURL),u:D.AbstractURL}]:[]};
  // Wikipedia-based overview: lead sentence + key facts as bullets + related
- const picks=W.slice(0,2); const sums=(await Promise.all(picks.map(p=>wikiSummary(p.t)))).filter(x=>x&&x.extract&&x.type!=='disambiguation');
+ const picks=isQuestion(qs)?W.filter(w=>{const kw=keyWords(qs);return kw.length&&kw.every(k=>w.t.toLowerCase().includes(stem(k)))}).slice(0,1):W.slice(0,2); const sums=(await Promise.all(picks.map(p=>wikiSummary(p.t)))).filter(x=>x&&x.extract&&x.type!=='disambiguation');
  const main=sums[0]; let html='',from=[];
  if(main){
   const ss=sentences(main.extract); const lead=ss.slice(0,2).join(' '); const facts=ss.slice(2,6);
@@ -1408,7 +1408,17 @@ async function feedItems(url){if(FCACHE[url])return FCACHE[url];const k='fc:'+ur
  if(!items.length){try{const d=await jget('https://api.allorigins.win/get?url='+encodeURIComponent(url),6000);const x=new DOMParser().parseFromString(d.contents||'','text/xml');
   items=[...x.querySelectorAll('item')].map(i=>({title:i.querySelector('title')?.textContent||'',link:i.querySelector('link')?.textContent||'',description:i.querySelector('description')?.textContent||'',pubDate:i.querySelector('pubDate')?.textContent||''}))}catch{}}
  if(items.length){FCACHE[url]=items;try{localStorage.setItem(k,JSON.stringify({at:Date.now(),items}))}catch{try{Object.keys(localStorage).filter(x=>x.startsWith('fc:')).forEach(x=>localStorage.removeItem(x))}catch{}}}return items}
-async function bingWeb(q){if(SRV()){const r=(await srvGet('web',q)).map(x=>({t:x.t,u:x.u,d:x.d,src:host(x.u)}));if(r.length){const bad=r.filter(x=>!safeR(x)).length;return bad>r.length*0.25?[]:r.filter(safeR)}}const u=f=>`https://www.bing.com/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict&setlang=en${f?'&first='+f:''}`;
+// questions ("why do people…"): keywords, and Bing's free feed only reads the first word, so put the important word first
+const WSTOP=/^(how|what|why|who|whom|when|where|which|is|are|was|were|am|be|been|the|a|an|to|of|in|on|for|and|or|do|does|did|can|could|should|would|will|i|im|my|me|you|your|it|its|this|that|these|those|not|no|dont|don't|doesnt|doesn't|isnt|so|with|about|at|by|from|as|if|than|then|they|them|their|we|our|us|he|she|his|her|some|any|get|really|very|just|like|people|thing|things)$/i;
+const isQuestion=q=>{const t=q.trim();return /\?$/.test(t)||QWORD.test(t)&&t.split(/\s+/).length>=3};
+const keyWords=q=>[...new Set(q.toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu,' ').split(/\s+/).filter(w=>w.length>1&&!WSTOP.test(w)))];
+const stem=w=>w.length>5?w.slice(0,w.length-2):w;
+const aboutKW=(x,kw)=>{const b=((x.t||x.title||'')+' '+(x.d||'')+' '+(x.u||'')).toLowerCase();return kw.filter(w=>b.includes(stem(w))).length};
+async function bingWeb(q){if(SRV()){const get=async qq=>(await srvGet('web',qq)).map(x=>({t:x.t,u:x.u,d:x.d,src:host(x.u)}));let r=await get(q);
+  const kw=keyWords(q);if(kw.length&&(isQuestion(q)||kw.length>=2)){const main=[...kw].sort((a,b)=>b.length-a.length)[0];const good=x=>aboutKW(x,[main])>0;
+   if(r.filter(good).length<r.length*0.6){const rq=[main,...kw.filter(w=>w!==main)].join(' ');const r2=await get(rq);const seen=new Set();
+    const all=[...r2,...r].filter(x=>!seen.has(x.u)&&seen.add(x.u));const rel=all.filter(good).sort((a,b)=>aboutKW(b,kw)-aboutKW(a,kw));r=rel.length>=3?rel:[...rel,...all.filter(x=>!good(x))].slice(0,15)}}
+  if(r.length){const bad=r.filter(x=>!safeR(x)).length;return bad>r.length*0.25?[]:r.filter(safeR)}}const u=f=>`https://www.bing.com/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict&setlang=en${f?'&first='+f:''}`;
  const it=(await Promise.all(store.get('r2jkey','')?[feedItems(u(0)),feedItems(u(11)),feedItems(u(21))]:[feedItems(u(0))])).flat();
  const l=it.filter(x=>x.link&&!/bing\.com/.test(x.link)).map(x=>({t:x.title,u:x.link,d:(x.description||'').replace(/<[^>]+>/g,''),src:host(x.link)}));
  const bad=l.filter(x=>BADWEB.test(x.u+' '+x.t+' '+x.d)||ADULT.test(x.t+' '+x.d)).length;if(bad>l.length*0.25)return [];
@@ -1482,8 +1492,8 @@ function entity(q){if(ENT[q])return ENT[q];
  const wdP=wdSearch(cq).catch(()=>null);const WP=wiki(cq);const kpWP=WP.then(W=>knowledgeWiki(q,W)).catch(()=>null);
  const [W,web]=await Promise.all([WP,bingWeb(q).catch(()=>[])]);
  const [kpW,fd,wd]=await Promise.all([kpWP,fandomFind(cq,web,pre).then(f=>f&&fandomPage(f)).catch(()=>null),wdP]);
- let kp=kpW;
- if(!kp&&(fd||wd)){kp={title:fd?.title||wd?.label||q,desc:wd?.description||'',text:fd?.text||web[0]?.d||'',wurl:fd?.url||'',wsrc:fd?'Fandom':'',img:fd?.img||'',rows:[],links:[]};
+ const QQ=isQuestion(q);let kp=QQ?null:kpW;
+ if(!kp&&!QQ&&(fd||wd)){kp={title:fd?.title||wd?.label||q,desc:wd?.description||'',text:fd?.text||web[0]?.d||'',wurl:fd?.url||'',wsrc:fd?'Fandom':'',img:fd?.img||'',rows:[],links:[]};
   if(wd&&!kpW){kp.qid=wd.id;try{const f=await wdFacts(wd.id);kp.rows=f.rows;kp.links=f.links;kp.yt=f.yt;kp.logo=f.logo;if(!kp.img&&f.img)kp.img=f.img}catch{}}
   if(fd){const have=new Set(kp.rows.map(r=>r[0].toLowerCase()));fd.rows.forEach(r=>{if(kp.rows.length<9&&!have.has(r[0].toLowerCase()))kp.rows.push(r)})}
   if(!kp.desc&&fd){const st=fd.rows.find(r=>/occupation|style|type|genre/i.test(r[0]));kp.desc=st?st[1]:(fd.w==='youtube'?'YouTuber':'')}}
@@ -1671,8 +1681,9 @@ async function allExtras(qs,my,W,kpP){const ok=()=>my===searchSeq;
  (async()=>{const E=await entity(qs);let ps=(await wikiPages(qs,16)).filter(p=>p.thumbnail?.url&&p.title.toLowerCase()!==cleanQ(qs).toLowerCase()&&(E.kp&&!E.kp.wsrc)).slice(1,13);if(!ok()||ps.length<3)return;
   $('xPAS').innerHTML=`<div class="lbl">People also search for</div><div class="hrow">${ps.map(p=>`<button class="pas" data-q="${esc(p.title)}"><img src="${esc(wmBig(p.thumbnail.url,250))}" alt="" loading="lazy" onerror="imgFix(this)"><b>${esc(p.title)}</b></button>`).join('')}</div>`})();
  // what people are saying
- (async()=>{let h='';try{h=await STAB.forums(qs)}catch{}if(!ok()||!h||!/frm/.test(h))return;const t=document.createElement('div');t.innerHTML=h;const rows=[...t.querySelectorAll('.frm')].slice(0,4);
-  $('xForums').innerHTML=`<div class="lbl">What people are saying</div>`+rows.map(r=>r.outerHTML).join('')+`<button class="seeall" data-tab="forums">More discussions →</button>`})()}
+ (async()=>{let h='';const fq=isQuestion(qs)?keyWords(qs).join(' '):qs;try{h=await STAB.forums(fq)}catch{}if(!ok()||!h||!/frm/.test(h))return;const t=document.createElement('div');t.innerHTML=h;const rows=[...t.querySelectorAll('.frm')].slice(0,4);
+  if(isQuestion(qs)){const rl=$('resList');if(rl)rl.after($('xForums'))}
+  $('xForums').innerHTML=`<div class="lbl">${isQuestion(qs)?'Discussions and forums':'What people are saying'}</div>`+rows.map(r=>r.outerHTML).join('')+`<button class="seeall" data-tab="forums">More discussions →</button>`})()}
 // ---- typo fixing ("did you mean"), using Google's suggestions (JSONP: works on the phone without a server)
 let _gsN=0;
 function gsuggest(q){return new Promise(res=>{const cb='__gs'+(++_gsN);const sc=document.createElement('script');const end=v=>{delete window[cb];sc.remove();res(v)};const t=setTimeout(()=>end([]),2500);
@@ -1741,8 +1752,9 @@ async function runSearch(qs,force){
    catch(e){if(my!==searchSeq)return}
   }
   if(!qa.found&&!qa.special){const pts=[],fr=[],seenD=new Set();for(const it of items){const d=(it.d||'').replace(/\s+/g,' ').trim();if(d.length<40||/youtube\.com|youtu\.be|tiktok\.com/.test(it.u||'')||seenD.has(d.slice(0,60))||/^(Videos about this|What people are saying|Full web results)/.test(d))continue;seenD.add(d.slice(0,60));
-    const ss=sentences(d).filter(x=>x.length>25&&!/[.…]{3}$|…$/.test(x)).slice(0,2).join(' ')||d.slice(0,220);pts.push(`<li>${esc(ss)} <span class="ovk" style="display:inline">— ${esc(it.src||host(it.u))}</span></li>`);fr.push({t:it.src||host(it.u),u:it.u});if(pts.length>=5)break}
-   if(pts.length){qa.html=`<p>Here’s what the top websites say about <b>${esc(qs)}</b>:</p><ul>${pts.join('')}</ul>`;qa.from=fr}}
+    const ss=(sentences(d).filter(x=>x.length>25&&!/[.…]{3}$|…$/.test(x))[0]||d).slice(0,200);pts.push(`<li>${esc(ss)} <span class="ovk" style="display:inline">— ${esc(it.src||host(it.u))}</span></li>`);fr.push({t:it.src||host(it.u),u:it.u});if(pts.length>=5)break}
+   if(pts.length){qa.html=`<p>Here’s what the top websites say about <b>${esc(qs)}</b>:</p><ul>${pts.join('')}</ul>`;qa.from=fr}
+   if(isQuestion(qs)&&!key)qa.html+=`<button class="seeall" id="aiAsk">✨ Get real AI answers, like Google (free) →</button>`}
   T.innerHTML=qa.html; Src.innerHTML=srcChips(qa.from||[]); Sp.classList.add('done')};
  if(KP&&!key&&!laiOn()){const h=$('sres').querySelector('.ovh');if(h)h.lastChild.textContent='Overview';await fallback(true);return}
  if(!key){await fallback();return}
@@ -1751,7 +1763,7 @@ async function runSearch(qs,force){
   T.innerHTML=md(g.text); Src.innerHTML=srcChips(g.srcs.length?g.srcs:items.slice(0,4)); Sp.classList.add('done')}
  catch(err){if(my!==searchSeq)return;await fallback();T.insertAdjacentHTML('beforeend',`<p class="ovk">AI overview unavailable: ${esc(err.message||'error')}</p>`)}
 }
-$('sres').addEventListener('click',e=>{const fn=e.target.closest('#fixNo');if(fn){const o=fn.dataset.q;NOFIX.add(o.toLowerCase().trim().replace(/\s+/g,' '));runSearch(o);return}if(e.target.closest('#boostAsk')){$('boostKey').value='';sheet('sAI');setTimeout(()=>$('boostCard').scrollIntoView({behavior:'smooth'}),300);return}const b=e.target.closest('[data-u]');if(!b)return;const u=b.dataset.u,t=b.dataset.t;open(u,t)});
+$('sres').addEventListener('click',e=>{if(e.target.closest('#aiAsk')){$('aiKey').value=getKey();sheet('sAI');return}const fn=e.target.closest('#fixNo');if(fn){const o=fn.dataset.q;NOFIX.add(o.toLowerCase().trim().replace(/\s+/g,' '));runSearch(o);return}if(e.target.closest('#boostAsk')){$('boostKey').value='';sheet('sAI');setTimeout(()=>$('boostCard').scrollIntoView({behavior:'smooth'}),300);return}const b=e.target.closest('[data-u]');if(!b)return;const u=b.dataset.u,t=b.dataset.t;open(u,t)});
 
 renderClock();setInterval(renderClock,15000);render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
