@@ -1382,7 +1382,9 @@ const ageAt=(a,b)=>{let n=b.getUTCFullYear()-a.getUTCFullYear();if(b.getUTCMonth
 const SRV=()=>store.get('srv','');const LANGP='&lang='+encodeURIComponent((navigator.language||'en-US').replace('_','-'));
 const SCACHE={};
 async function srvGet(type,q,first=0){const u=SRV();if(!u)return [];const k=type+'|'+q+'|'+first;if(SCACHE[k])return SCACHE[k];
- try{const d=await jget(`${u}/?type=${type}&q=${encodeURIComponent(q)}&first=${first}${LANGP}`,10000);return SCACHE[k]=(d.results||[])}catch{return []}}
+ const go=lp=>jget(`${u}/?type=${type}&q=${encodeURIComponent(q)}&first=${first}${lp}`,10000).then(d=>d.results||[]).catch(()=>[]);
+ // Bing sometimes returns nothing for a country market (e.g. en-CA): retry without the language
+ let r=await go(LANGP);if(!r.length&&/^(images|videos|web)$/.test(type))r=await go('');return SCACHE[k]=r}
 const safeR=x=>!BADWEB.test((x.u||'')+' '+(x.f||'')+' '+(x.title||x.t||''))&&!ADULT.test((x.title||x.t||'')+' '+(x.d||''));
 const durS=t=>{const p=String(t||'').split(':').map(Number);return p.some(isNaN)?0:p.reduce((a,b)=>a*60+b,0)};
 // Pinterest: newer server has type=pins; older one: Bing images of Pinterest

@@ -10,7 +10,8 @@ const unesc = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt
 const strip = s => unesc((s || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '')).trim();
 
 let LANG = 'en-US';
-const mkt = () => `&setlang=${LANG.slice(0, 2)}&mkt=${LANG}&cc=${LANG.slice(3) || 'US'}`;
+// language only: a country market (mkt/cc) makes Bing return nothing for some (en-CA, fr-CA)
+const mkt = () => `&setlang=${LANG.slice(0, 2)}`;
 async function get(url) {
   const r = await fetch(url + (url.includes('format=rss') ? `&setlang=${LANG.slice(0, 2)}` : url.includes('bing.com') ? mkt() : ''), { headers: { ...HEAD, 'accept-language': LANG + ',' + LANG.slice(0, 2) + ';q=0.9,en;q=0.8' }, cf: { cacheTtl: 3600, cacheEverything: true } });
   if (!r.ok) throw new Error('bing ' + r.status);
