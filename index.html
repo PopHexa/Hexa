@@ -839,6 +839,7 @@ async function ddg(q){try{return await jget(`https://api.duckduckgo.com/?q=${enc
 async function gemini(q,key){
  const body={contents:[{role:'user',parts:[{text:`You are the AI overview of a search engine, like Google's AI Overview. Answer this search clearly and accurately for a general reader. Start with a direct 1-2 sentence answer, then up to 4 short bullet points with the key facts. Use **bold** for the most important words. No headings, no links in the text. If it is a person, creator, channel or account, say who they are and where they post.
 Then, on a new line, write exactly @@RESULTS@@ and after it a JSON array of the 8 best web pages you found for this search, like Google's top results (official site, social profiles like YouTube, TikTok, Instagram, X, Roblox, Reddit threads, articles). Only real pages from your search, never made-up links. Format: [{"t":"page title","u":"https://full url","d":"one-line description"}]
+Then, on a new line, write exactly @@REDDIT@@ and after it a JSON array of up to 5 real Reddit threads (reddit.com/r/.../comments/... links) where people discuss this, same format. Use [] if you found none.
 Search: ${q}`}]}],tools:[{google_search:{}}]};
  let models=['gemini-flash-latest','gemini-2.5-flash'];const saved=store.get('gmodel','');if(saved)models=[saved,...models.filter(m=>m!==saved)];
  const discover=async()=>{try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});const d=await r.json();
@@ -852,12 +853,13 @@ Search: ${q}`}]}],tools:[{google_search:{}}]};
    const d=await r.json(); if(!r.ok){if(r.status===404||r.status===400&&/not (found|supported)/i.test(d.error?.message||'')){if(i===models.length-1&&!models._d){models._d=1;models.push(...(await discover()).filter(m=>!tried.has(m)).slice(0,4))}continue}throw new Error(d.error?.message||('Error '+r.status))}
    store.set('gmodel',model);
    const c=d.candidates?.[0]; const all=(c?.content?.parts||[]).map(p=>p.text||'').join('').trim();
-   const [text0,rest]=all.split('@@RESULTS@@');const text=text0.trim();let results=[];
+   const [text0,rest0]=all.split('@@RESULTS@@');const text=text0.trim();let results=[],reddit=[];const [rest,rd]=(rest0||'').split('@@REDDIT@@');
+   try{const j=(rd||'').match(/\[[\s\S]*\]/);if(j)reddit=JSON.parse(j[0]).filter(r=>r&&/^https:\/\/(www\.|old\.)?reddit\.com\/r\/\w+\/comments\/\w+/i.test(r.u||'')).map(r=>({t:String(r.t||'').slice(0,160),u:r.u.replace('old.reddit','www.reddit'),d:String(r.d||'').slice(0,200),sub:'r/'+r.u.match(/\/r\/(\w+)/)[1]}))}catch{}
    try{const j=(rest||'').match(/\[[\s\S]*\]/);if(j)results=JSON.parse(j[0]).filter(r=>r&&/^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(r.u||'')&&!/vertexaisearch|google\.com\/search/.test(r.u)).map(r=>({t:String(r.t||'').slice(0,140)||host(r.u),u:r.u,d:String(r.d||'').slice(0,240),src:host(r.u),g:1}))}catch{}
    const srcs=(c?.groundingMetadata?.groundingChunks||[]).map(g=>g.web).filter(Boolean).map(w=>({t:w.title||w.uri,u:w.uri}));
    const doms=new Set(srcs.map(x=>(x.t||'').toLowerCase().replace(/^www\./,'')));
    if(doms.size)results=results.filter(r=>{const h=host(r.u).toLowerCase().replace(/^www\./,'');return [...doms].some(d=>d&&(h===d||h.endsWith('.'+d)||d.endsWith('.'+h)))||/youtube\.com|tiktok\.com|instagram\.com|x\.com|twitter\.com|reddit\.com|roblox\.com|twitch\.tv/.test(h)});
-   return {text,srcs,results}}catch(e){if(i>=models.length-1)throw e}}
+   return {text,srcs,results,reddit}}catch(e){if(i>=models.length-1)throw e}}
  throw new Error('No model available')}
 /* ---------- Quick answers (no key needed) ---------- */
 const QW=/^(what|who|whom|where|when|why|how|which)('s| is| are| was| were| do| does| did| can| to)?\s+(is |are |was |a |an |the )?/i;
@@ -1710,7 +1712,7 @@ async function allExtras(qs,my,W,kpP){const ok=()=>my===searchSeq;
  (async()=>{const E=await entity(qs);let ps=(await wikiPages(qs,16)).filter(p=>p.thumbnail?.url&&p.title.toLowerCase()!==cleanQ(qs).toLowerCase()&&(E.kp&&!E.kp.wsrc)).slice(1,13);if(!ok()||ps.length<3)return;
   $('xPAS').innerHTML=`<div class="lbl">People also search for</div><div class="hrow">${ps.map(p=>`<button class="pas" data-q="${esc(p.title)}"><img src="${esc(wmBig(p.thumbnail.url,250))}" alt="" loading="lazy" onerror="imgFix(this)"><b>${esc(p.title)}</b></button>`).join('')}</div>`})();
  // what people are saying
- (async()=>{let h='';const fq=isQuestion(qs)?keyWords(qs).join(' '):qs;try{h=await STAB.forums(fq)}catch{}if(!ok())return;
+ (async()=>{let h='';const fq=isQuestion(qs)?keyWords(qs).join(' '):qs;try{h=await STAB.forums(fq)}catch{}if(!ok()||$('xForums').dataset.gem)return;
   if(!/frm/.test(h||'')){if(!isQuestion(qs))return;const rl=$('resList');if(rl)rl.after($('xForums'));const rq=encodeURIComponent(fq);
    $('xForums').innerHTML=`<div class="lbl">Discussions and forums</div><button class="res glass frm" data-go="https://www.reddit.com/search/?q=${rq}"><small><img src="${esc(fav('https://www.reddit.com'))}" alt="">Reddit</small><b>See Reddit threads about “${esc(fq)}”</b></button><button class="res glass frm" data-go="https://www.quora.com/search?q=${rq}"><small><img src="${esc(fav('https://www.quora.com'))}" alt="">Quora</small><b>See Quora answers about “${esc(fq)}”</b></button>`;return}const t=document.createElement('div');t.innerHTML=h;const rows=[...t.querySelectorAll('.frm')].slice(0,4);
   if(isQuestion(qs)){const rl=$('resList');if(rl)rl.after($('xForums'))}
@@ -1793,6 +1795,10 @@ async function runSearch(qs,force){
  try{const g=await gemini(qs,key); if(my!==searchSeq)return;
   if(!g.text)throw new Error('Empty answer');
   T.innerHTML=md(g.text); Src.innerHTML=srcChips(g.srcs.length?g.srcs:items.slice(0,4)); Sp.classList.add('done');
+  // Reddit threads found by Google go in "Discussions and forums"
+  const rd=(g.reddit||[]).filter(r=>!ADULT.test(r.t+' '+r.sub));
+  if(rd.length){const xf=$('xForums');xf.dataset.gem='1';const rl=$('resList');if(isQuestion(qs)&&rl)rl.after(xf);const old=[...xf.querySelectorAll('.frm')].filter(b=>!/reddit\.com\/search|quora\.com\/search/.test(b.dataset.go||'')&&!rd.some(r=>r.u===b.dataset.go)).slice(0,3).map(b=>b.outerHTML).join('');
+   xf.innerHTML=`<div class="lbl">${isQuestion(qs)?'Discussions and forums':'What people are saying'}</div>`+rd.map(r=>`<button class="res glass frm" data-go="${esc(r.u)}"><small><img src="${esc(fav('https://www.reddit.com'))}" alt="">Reddit · ${esc(r.sub)}</small><b>${esc(r.t)}</b>${r.d?`<small>${esc(r.d)}</small>`:''}</button>`).join('')+old+`<button class="seeall" data-go="https://www.reddit.com/search/?q=${encodeURIComponent(isQuestion(qs)?keyWords(qs).join(' '):qs)}">More on Reddit →</button>`}
   // Google's results (through Gemini) go first: they know niche things Bing doesn't
   const fresh=(g.results||[]).filter(r=>{const k=r.u.replace(/\/$/,'');if(seen.has(k))return false;seen.add(k);return true});
   if(fresh.length){const rl=$('resList');if(rl){rl.insertAdjacentHTML('afterbegin',fresh.slice(0,8).map(resHTML).join(''))}}}
