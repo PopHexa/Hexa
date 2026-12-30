@@ -837,7 +837,9 @@ async function wiki(q){
 async function wikiSummary(title){try{return await jget(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`)}catch{return null}}
 async function ddg(q){try{return await jget(`https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1&t=orbit`)}catch{return null}}
 async function gemini(q,key){
- const body={contents:[{role:'user',parts:[{text:`You are the AI overview of a search engine, like Google's AI Overview. Answer this search clearly and accurately for a general reader. Start with a direct 1-2 sentence answer, then up to 4 short bullet points with the key facts. Use **bold** for the most important words. No headings, no links in the text. Search: ${q}`}]}],tools:[{google_search:{}}]};
+ const body={contents:[{role:'user',parts:[{text:`You are the AI overview of a search engine, like Google's AI Overview. Answer this search clearly and accurately for a general reader. Start with a direct 1-2 sentence answer, then up to 4 short bullet points with the key facts. Use **bold** for the most important words. No headings, no links in the text. If it is a person, creator, channel or account, say who they are and where they post.
+Then, on a new line, write exactly @@RESULTS@@ and after it a JSON array of the 8 best web pages you found for this search, like Google's top results (official site, social profiles like YouTube, TikTok, Instagram, X, Roblox, Reddit threads, articles). Only real pages from your search, never made-up links. Format: [{"t":"page title","u":"https://full url","d":"one-line description"}]
+Search: ${q}`}]}],tools:[{google_search:{}}]};
  let models=['gemini-flash-latest','gemini-2.5-flash'];const saved=store.get('gmodel','');if(saved)models=[saved,...models.filter(m=>m!==saved)];
  const discover=async()=>{try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});const d=await r.json();
    const ok=(d.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,'')).filter(n=>/gemini/.test(n)&&!/image|tts|audio|live|embed|vision|thinking|exp/.test(n));
@@ -849,9 +851,13 @@ async function gemini(q,key){
   try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
    const d=await r.json(); if(!r.ok){if(r.status===404||r.status===400&&/not (found|supported)/i.test(d.error?.message||'')){if(i===models.length-1&&!models._d){models._d=1;models.push(...(await discover()).filter(m=>!tried.has(m)).slice(0,4))}continue}throw new Error(d.error?.message||('Error '+r.status))}
    store.set('gmodel',model);
-   const c=d.candidates?.[0]; const text=(c?.content?.parts||[]).map(p=>p.text||'').join('').trim();
+   const c=d.candidates?.[0]; const all=(c?.content?.parts||[]).map(p=>p.text||'').join('').trim();
+   const [text0,rest]=all.split('@@RESULTS@@');const text=text0.trim();let results=[];
+   try{const j=(rest||'').match(/\[[\s\S]*\]/);if(j)results=JSON.parse(j[0]).filter(r=>r&&/^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(r.u||'')&&!/vertexaisearch|google\.com\/search/.test(r.u)).map(r=>({t:String(r.t||'').slice(0,140)||host(r.u),u:r.u,d:String(r.d||'').slice(0,240),src:host(r.u),g:1}))}catch{}
    const srcs=(c?.groundingMetadata?.groundingChunks||[]).map(g=>g.web).filter(Boolean).map(w=>({t:w.title||w.uri,u:w.uri}));
-   return {text,srcs}}catch(e){if(i>=models.length-1)throw e}}
+   const doms=new Set(srcs.map(x=>(x.t||'').toLowerCase().replace(/^www\./,'')));
+   if(doms.size)results=results.filter(r=>{const h=host(r.u).toLowerCase().replace(/^www\./,'');return [...doms].some(d=>d&&(h===d||h.endsWith('.'+d)||d.endsWith('.'+h)))||/youtube\.com|tiktok\.com|instagram\.com|x\.com|twitter\.com|reddit\.com|roblox\.com|twitch\.tv/.test(h)});
+   return {text,srcs,results}}catch(e){if(i>=models.length-1)throw e}}
  throw new Error('No model available')}
 /* ---------- Quick answers (no key needed) ---------- */
 const QW=/^(what|who|whom|where|when|why|how|which)('s| is| are| was| were| do| does| did| can| to)?\s+(is |are |was |a |an |the )?/i;
@@ -1430,9 +1436,9 @@ const keyWords=q=>[...new Set(q.toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu,' ')
 const stem=w=>w.length>5?w.slice(0,w.length-2):w;
 const aboutKW=(x,kw)=>{const b=((x.t||x.title||'')+' '+(x.d||'')+' '+(x.u||'')).toLowerCase();return kw.filter(w=>b.includes(stem(w))).length};
 async function bingWeb(q){if(SRV()){const get=async qq=>(await srvGet('web',qq)).map(x=>({t:x.t,u:x.u,d:x.d,src:host(x.u)}));let r=await get(q);
-  const kw=keyWords(q);if(kw.length&&(isQuestion(q)||kw.length>=2)){const main=[...kw].sort((a,b)=>b.length-a.length)[0];const good=x=>aboutKW(x,[main])>0;
-   if(r.filter(good).length<r.length*0.6){const rq=[main,...kw.filter(w=>w!==main)].join(' ');const r2=await get(rq);const seen=new Set();
-    const all=[...r2,...r].filter(x=>!seen.has(x.u)&&seen.add(x.u));const rel=all.filter(good).sort((a,b)=>aboutKW(b,kw)-aboutKW(a,kw));r=rel.length>=3?rel:rel.length||!isQuestion(q)&&kw.length>=2?rel:[...rel,...all.filter(x=>!good(x))].slice(0,15)}}
+  const kw=keyWords(q);if(kw.length){const main=[...kw].sort((a,b)=>b.length-a.length)[0];const good=x=>aboutKW(x,[main])>0;
+   if(r.filter(good).length<r.length*0.6){const rq=[main,...kw.filter(w=>w!==main)].join(' ');const r2=rq.toLowerCase()===q.toLowerCase().trim()?[]:await get(rq);const seen=new Set();
+    const all=[...r2,...r].filter(x=>!seen.has(x.u)&&seen.add(x.u));const rel=all.filter(good).sort((a,b)=>aboutKW(b,kw)-aboutKW(a,kw));r=rel.length>=3?rel:rel.length||!isQuestion(q)?rel:[...rel,...all.filter(x=>!good(x))].slice(0,15)}}
   if(r.length){const bad=r.filter(x=>!safeR(x)).length;return bad>r.length*0.25?[]:r.filter(safeR)}}const u=f=>`https://www.bing.com/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict&setlang=en${f?'&first='+f:''}`;
  const it=(await Promise.all(store.get('r2jkey','')?[feedItems(u(0)),feedItems(u(11)),feedItems(u(21))]:[feedItems(u(0))])).flat();
  const l=it.filter(x=>x.link&&!/bing\.com/.test(x.link)).map(x=>({t:x.title,u:x.link,d:(x.description||'').replace(/<[^>]+>/g,''),src:host(x.link)}));
@@ -1786,7 +1792,10 @@ async function runSearch(qs,force){
  if(!key){await fallback();return}
  try{const g=await gemini(qs,key); if(my!==searchSeq)return;
   if(!g.text)throw new Error('Empty answer');
-  T.innerHTML=md(g.text); Src.innerHTML=srcChips(g.srcs.length?g.srcs:items.slice(0,4)); Sp.classList.add('done')}
+  T.innerHTML=md(g.text); Src.innerHTML=srcChips(g.srcs.length?g.srcs:items.slice(0,4)); Sp.classList.add('done');
+  // Google's results (through Gemini) go first: they know niche things Bing doesn't
+  const fresh=(g.results||[]).filter(r=>{const k=r.u.replace(/\/$/,'');if(seen.has(k))return false;seen.add(k);return true});
+  if(fresh.length){const rl=$('resList');if(rl){rl.insertAdjacentHTML('afterbegin',fresh.slice(0,8).map(resHTML).join(''))}}}
  catch(err){if(my!==searchSeq)return;await fallback();T.insertAdjacentHTML('beforeend',`<p class="ovk">AI overview unavailable: ${esc(err.message||'error')}</p>`)}
 }
 $('sres').addEventListener('click',e=>{if(e.target.closest('#aiAsk')){$('aiKey').value=getKey();sheet('sAI');return}const fn=e.target.closest('#fixNo');if(fn){const o=fn.dataset.q;NOFIX.add(o.toLowerCase().trim().replace(/\s+/g,' '));runSearch(o);return}if(e.target.closest('#boostAsk')){$('boostKey').value='';sheet('sAI');setTimeout(()=>$('boostCard').scrollIntoView({behavior:'smooth'}),300);return}const b=e.target.closest('[data-u]');if(!b)return;const u=b.dataset.u,t=b.dataset.t;open(u,t)});
