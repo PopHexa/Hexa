@@ -10,9 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="Orbit">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#151514">
-<link rel="apple-touch-icon" sizes="180x180" href="orbit-icon6-180.png?v=6">
-<link rel="apple-touch-icon-precomposed" sizes="180x180" href="orbit-icon6-180.png?v=6">
-<link rel="icon" type="image/png" sizes="192x192" href="orbit-icon6-192.png?v=6">
+<link rel="apple-touch-icon" sizes="180x180" href="orbit-icon7-180.png?v=7">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="orbit-icon7-180.png?v=7">
+<link rel="icon" type="image/png" sizes="192x192" href="orbit-icon7-192.png?v=7">
 <link rel="manifest" href="manifest.json?v=5">
 <style>
 :root{--ink:#fff;--sub:rgba(255,255,255,.66);--accent:#4f9dff;--spring:cubic-bezier(.34,1.56,.64,1);--soft:cubic-bezier(.2,.9,.3,1)}
@@ -540,7 +540,7 @@ const save=()=>{for(const k of['favs','hist','bm','tabs','cur','eng','wall','cle
 const host=u=>{if(String(u).startsWith('orbit:'))return 'Orbit Search';try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
 const letter=(n,u)=>(n||host(u)||'?').trim()[0].toUpperCase();
 const ICON_HOST={'mail.google.com':'gmail.com'};
-const iconURL=u=>String(u).startsWith('orbit:')?'orbit-icon6-192.png':`https://www.google.com/s2/favicons?domain=${encodeURIComponent(ICON_HOST[host(u)]||host(u))}&sz=128`;
+const iconURL=u=>String(u).startsWith('orbit:')?'orbit-icon7-192.png':`https://www.google.com/s2/favicons?domain=${encodeURIComponent(ICON_HOST[host(u)]||host(u))}&sz=128`;
 const iconHTML=(u,n)=>`<img src="${esc(iconURL(u))}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${esc(letter(n,u)).replace(/'/g,'')}'}))">`;
 
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1700)}
