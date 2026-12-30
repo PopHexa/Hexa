@@ -1417,8 +1417,10 @@ async function ytSrv(q,sort,cont){const u=SRV();if(!u)return null;const k='yt|'+
   return SCACHE[k]={list:(d.results||[]).filter(i=>i.id&&!i.channel).map(ytMap).filter(v=>safeR({title:v.title,u:v.u})),next:d.next||null}}catch{return null}}
 async function ytChannels(q){const u=SRV();if(!u)return [];try{const d=await jget(`${u}/?type=yt&q=${encodeURIComponent(q)}&sort=channels${LANGP}`,12000);return (d.results||[]).filter(c=>c.channel&&c.chId)}catch{return []}}
 const nrm=x=>(x||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
-async function chanMatch(qs){const base=qs.replace(/\b(youtube|yt|channel|youtuber|chaîne|chaine)\b/ig,' ').replace(/\s+/g,' ').trim();const t=nrm(base);if(t.length<3)return null;
- const cs=await ytChannels(base);return cs.find(c=>{const h=nrm(c.handle),n=nrm(c.title);return h===t||n===t||h.startsWith(t)&&t.length>=5||t.startsWith(n)&&n.length>=5})||null}
+const subsN=t=>{const m=String(t||'').replace(/,/g,'').match(/([\d.]+)\s*([KMB])?/i);if(!m)return 0;return parseFloat(m[1])*({K:1e3,M:1e6,B:1e9}[(m[2]||'').toUpperCase()]||1)};
+async function chanMatch(qs){const asked=/\b(youtube|yt|channel|youtuber|chaîne|chaine)\b/i.test(qs);const base=qs.replace(/\b(youtube|yt|channel|youtuber|chaîne|chaine)\b/ig,' ').replace(/\s+/g,' ').trim();const t=nrm(base);if(t.length<3)return null;
+ const cs=await ytChannels(base);if(!asked)return cs.find(c=>(nrm(c.handle)===t||nrm(c.title)===t)&&subsN(c.subs)>=1e5)||null;
+ return cs.find(c=>{const h=nrm(c.handle),n=nrm(c.title);return h===t||n===t||h.startsWith(t)&&t.length>=5||t.startsWith(n)&&n.length>=5})||null}
 async function srvVideos(q){const y=await ytSrv(q,'');if(y&&y.list.length)return y.list;
  // older server: Bing videos, YouTube only
  const [a,b]=await Promise.all([srvGet('videos',q),srvGet('videos',q+' youtube')]);const seen=new Set();
@@ -1691,7 +1693,7 @@ async function allExtras(qs,my,W,kpP){const ok=()=>my===searchSeq;
  (async()=>{const c=await chanMatch(qs);if(!ok()||!c)return;const url='https://www.youtube.com/channel/'+c.chId;
   $('xChan').innerHTML=`<button class="res glass" data-go="${esc(url)}"><small><img src="${esc(c.th)}" alt="" style="width:22px;height:22px;border-radius:50%;object-fit:cover">YouTube · ${esc(c.title)}</small><b>${esc(c.title)}</b><small>${esc([c.handle,c.subs].filter(Boolean).join(' · '))}${c.desc?' — '+esc(c.desc):''}</small></button>`;
   const tab=t=>jget(`${SRV()}/?type=ytch&id=${c.chId}&tab=${t}${LANGP}`,12000).then(d=>(d.results||[]).filter(i=>i.id).map(i=>({...ytMap(i),by:c.title}))).catch(()=>[]);
-  let [vs,sh]=await Promise.all([tab('videos'),tab('shorts')]);
+  let [vs,sh]=await Promise.all([tab('videos'),tab('shorts')]);const shIds=new Set(sh.map(v=>v.id));vs=vs.filter(v=>!shIds.has(v.id)&&!v.short);
   if(!vs.length&&!sh.length){const y=await ytSrv(c.handle||c.title,'');if(y)vs=y.list.filter(v=>v.chId===c.chId)}
   if(!ok())return;const row=(l,a)=>a.length?`<div class="lbl">${l}</div><div class="hrow">${a.slice(0,12).map(vidCard).join('')}</div>`:'';
   $('xChan').insertAdjacentHTML('beforeend',row('Shorts from '+esc(c.title),sh)+row('Videos from '+esc(c.title),vs))})();
