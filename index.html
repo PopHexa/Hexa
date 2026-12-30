@@ -457,7 +457,7 @@ body.topEdit #bar,body.topEdit #sugg{opacity:0;pointer-events:none}
   </ol>
   <form id="aiForm"><label class="field">Gemini API key<input id="aiKey" type="password" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   <button class="btn glass tap" type="submit">Save</button></form>
-  <p class="hint">The key is kept only on this phone. · Orbit version 78</p>
+  <p class="hint">The key is kept only on this phone. · Orbit version 80</p>
   <div class="card glass" id="srvCard" style="padding:16px 16px 14px;margin:18px 0 6px">
     <b style="font-size:16px">Orbit server</b> <span class="hint" style="margin:0">· Google-level images, videos & websites</span>
     <p class="hint" style="margin:6px 0 10px" id="srvState">Your own free mini-server on Cloudflare. About 5 minutes, all from Safari:</p>
@@ -1812,7 +1812,7 @@ try{Object.keys(localStorage).filter(x=>x.startsWith('ent:')).forEach(x=>localSt
 renderClock();setInterval(renderClock,15000);render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // auto-update: when Orbit comes back on screen and a newer version is online, reload into it
-const APP_V='orbit-v78';
+const APP_V='orbit-v80';
 async function checkUpdate(){try{const t=await (await fetch('sw.js?t='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/orbit-v\d+/)||[])[0];
  if(v&&v!==APP_V&&!sessionStorage.getItem('upd:'+v)){sessionStorage.setItem('upd:'+v,'1');const r=await navigator.serviceWorker?.getRegistration();await r?.update().catch(()=>{});location.reload()}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});setTimeout(checkUpdate,3000);
