@@ -815,9 +815,10 @@ $('mAI').onclick=()=>{sheet('sMenu',false);$('aiKey').value=getKey();laiUI();she
 $('srvCopy').onclick=async()=>{try{const code=await (await fetch('worker.js',{cache:'no-store'})).text();await navigator.clipboard.writeText(code);toast('Server code copied ✓')}catch{toast('Could not copy. Open pophexa.github.io/Hexa/worker.js and copy it')}};
 $('srvForm').addEventListener('submit',async e=>{e.preventDefault();let u=$('srvUrl').value.trim().replace(/\/+$/,'');if(u&&!/^https?:\/\//.test(u))u='https://'+u;
  if(!u){store.set('srv','');toast('Orbit server off');return}
- try{const d=await jget(u+'/?type=ping',8000);if(!d.ok)throw 0;store.set('srv',u);Object.keys(ENT).forEach(k=>delete ENT[k]);Object.keys(localStorage).filter(x=>x.startsWith('ent:')).forEach(x=>localStorage.removeItem(x));sheet('sAI',false);toast('Orbit server connected ✓')}
+ try{const d=await jget(u+'/?type=ping',8000);if(!d.ok)throw 0;store.set('srv',u);Object.keys(ENT).forEach(k=>delete ENT[k]);Object.keys(localStorage).filter(x=>x.startsWith('ent')).forEach(x=>localStorage.removeItem(x));sheet('sAI',false);toast('Orbit server connected ✓')}
  catch{toast('That link didn’t answer. Check the link and that you tapped Deploy')}});
 $('boostForm').addEventListener('submit',e=>{e.preventDefault();store.set('r2jkey',$('boostKey').value.trim());sheet('sAI',false);toast(store.get('r2jkey','')?'Search boost on':'Search boost off');Object.keys(ENT).forEach(k=>delete ENT[k])});
+$('aiKey').addEventListener('input',()=>{const v=$('aiKey').value.trim();if(/^AIza[\w-]{30,}$/.test(v)){store.set('aikey',v);toast('Gemini key saved ✓ AI answers on')}});
 $('aiForm').addEventListener('submit',e=>{e.preventDefault();store.set('aikey',$('aiKey').value.trim());sheet('sAI',false);toast(getKey()?'AI overviews on':'AI overviews off');if(viewURL&&viewURL.startsWith('orbit:'))runSearch(decodeURIComponent(viewURL.slice(6)),true)});
 const fav=u=>`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host(u))}&sz=64`;
 function md(t){ // tiny markdown -> safe html
@@ -1486,7 +1487,7 @@ function profilesFrom(urls){const P=[[/youtube\.com\/(c\/|channel\/|@|user\/)/,'
 // ---- one entity lookup per search, shared by every tab
 const ENT={};
 function entity(q){if(ENT[q])return ENT[q];
- try{const c=JSON.parse(localStorage.getItem('ent:'+q.toLowerCase())||'null');if(c&&Date.now()-c.at<864e5)return ENT[q]=Promise.resolve(c.e)}catch{}
+ try{const c=JSON.parse(localStorage.getItem('ent2:'+q.toLowerCase())||'null');if(c&&Date.now()-c.at<864e5)return ENT[q]=Promise.resolve(c.e)}catch{}
  return ENT[q]=(async()=>{const cq=cleanQ(q);
  const pre=Promise.all(FANDOMS.map(w=>jget(`https://${w}.fandom.com/api.php?action=query&list=search&srsearch=${encodeURIComponent(cq)}&srlimit=1&format=json&origin=*`,5000).then(d=>({w,t:d.query?.search?.[0]?.title})).catch(()=>({}))));
  const wdP=wdSearch(cq).catch(()=>null);const WP=wiki(cq);const kpWP=WP.then(W=>knowledgeWiki(q,W)).catch(()=>null);
@@ -1501,7 +1502,7 @@ function entity(q){if(ENT[q])return ENT[q];
  // youtube channels: from wikidata + any channel link in web results
  const chans=new Set(kp?.yt||[]);web.forEach(r=>{const m=r.u.match(/youtube\.com\/channel\/(UC[\w-]{22})/);if(m)chans.add(m[1])});
  let out={W,web,kp,fd,chans:[...chans]};
- if(!kp&&!fd&&words(cq).length>1){const ws=cq.split(/\s+/);for(let n=ws.length-1;n>=1;n--){const bq=ws.slice(0,n).join(' ');if(!/[a-z]{3}/i.test(bq))continue;const B=await entity(bq);const nm=(B.fd?.title||B.kp?.title||'').toLowerCase();if((B.kp||B.fd)&&nm.replace(/\s*\(.*\)$/,'')===bq.toLowerCase()){out={...B,web:web.length?web:B.web,baseQ:bq,mod:ws.slice(n).join(' ')};break}}}if(web.length||kp)try{localStorage.setItem('ent:'+q.toLowerCase(),JSON.stringify({at:Date.now(),e:out}))}catch{}
+ if(!kp&&!fd&&words(cq).length>1){const ws=cq.split(/\s+/);for(let n=ws.length-1;n>=1;n--){const bq=ws.slice(0,n).join(' ');if(!/[a-z]{3}/i.test(bq))continue;const B=await entity(bq);const nm=(B.fd?.title||B.kp?.title||'').toLowerCase();if((B.kp||B.fd)&&nm.replace(/\s*\(.*\)$/,'')===bq.toLowerCase()){out={...B,web:web.length?web:B.web,baseQ:bq,mod:ws.slice(n).join(' ')};break}}}if(web.length||kp)try{localStorage.setItem('ent2:'+q.toLowerCase(),JSON.stringify({at:Date.now(),e:out}))}catch{}
  return out})()}
 async function entVideos(q){const E=await entity(q);const out=[],seen=new Set();const push=v=>{if(v&&v.id&&!seen.has(v.id)){seen.add(v.id);out.push(v)}};
  const ch=(await Promise.all(E.chans.slice(0,3).map(c=>ytChannelAll(c).catch(()=>[])))).flat();
@@ -1747,7 +1748,8 @@ async function runSearch(qs,force){
   if(!qa.special&&!noLead&&laiOn()){
    const head=$('sres').querySelector('.ovh'); head.lastChild.textContent='AI Overview';
    T.innerHTML='<p class="ovk" id="laiWait">Waking up on-device AI…</p>';
-   try{await laiAnswer(qs,qa.ctx,txt=>{if(my===searchSeq)T.innerHTML=md(txt)},p=>{const w=$('laiWait');if(w)w.textContent='Waking up on-device AI… '+Math.round((p.progress||0)*100)+'%'});
+   let moved=0;const stall=new Promise((_,rej)=>setTimeout(()=>{if(!moved)rej(new Error('stalled'))},25000));
+   try{await Promise.race([stall,laiAnswer(qs,qa.ctx,txt=>{moved=1;if(my===searchSeq)T.innerHTML=md(txt)},p=>{if((p.progress||0)>0)moved=1;const w=$('laiWait');if(w)w.textContent='Waking up on-device AI… '+Math.round((p.progress||0)*100)+'%'})]);
     if(my!==searchSeq)return; Src.innerHTML=srcChips(qa.from||[]); Sp.classList.add('done'); return}
    catch(e){if(my!==searchSeq)return}
   }
@@ -1765,6 +1767,7 @@ async function runSearch(qs,force){
 }
 $('sres').addEventListener('click',e=>{if(e.target.closest('#aiAsk')){$('aiKey').value=getKey();sheet('sAI');return}const fn=e.target.closest('#fixNo');if(fn){const o=fn.dataset.q;NOFIX.add(o.toLowerCase().trim().replace(/\s+/g,' '));runSearch(o);return}if(e.target.closest('#boostAsk')){$('boostKey').value='';sheet('sAI');setTimeout(()=>$('boostCard').scrollIntoView({behavior:'smooth'}),300);return}const b=e.target.closest('[data-u]');if(!b)return;const u=b.dataset.u,t=b.dataset.t;open(u,t)});
 
+try{Object.keys(localStorage).filter(x=>x.startsWith('ent:')).forEach(x=>localStorage.removeItem(x))}catch{}
 renderClock();setInterval(renderClock,15000);render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
