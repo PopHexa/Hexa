@@ -838,12 +838,20 @@ async function wikiSummary(title){try{return await jget(`https://en.wikipedia.or
 async function ddg(q){try{return await jget(`https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1&t=orbit`)}catch{return null}}
 async function gemini(q,key){
  const body={contents:[{role:'user',parts:[{text:`You are the AI overview of a search engine, like Google's AI Overview. Answer this search clearly and accurately for a general reader. Start with a direct 1-2 sentence answer, then up to 4 short bullet points with the key facts. Use **bold** for the most important words. No headings, no links in the text. Search: ${q}`}]}],tools:[{google_search:{}}]};
- for(const model of['gemini-flash-latest','gemini-2.5-flash']){
+ let models=['gemini-flash-latest','gemini-2.5-flash'];const saved=store.get('gmodel','');if(saved)models=[saved,...models.filter(m=>m!==saved)];
+ const discover=async()=>{try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});const d=await r.json();
+   const ok=(d.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,'')).filter(n=>/gemini/.test(n)&&!/image|tts|audio|live|embed|vision|thinking|exp/.test(n));
+   const rank=n=>(/flash-latest/.test(n)?0:/flash/.test(n)&&!/lite/.test(n)?1:/flash-lite/.test(n)?2:/pro/.test(n)?3:4)*1000-parseFloat((n.match(/(\d+(?:\.\d+)?)/)||[0,0])[1])*10;
+   return ok.sort((a,b)=>rank(a)-rank(b))}catch{return []}};
+ let tried=new Set();
+ for(let i=0;i<models.length;i++){const model=models[i];if(tried.has(model))continue;tried.add(model);
+  if(i===models.length-1&&!models._d){models._d=1;const more=await discover();models.push(...more.filter(m=>!tried.has(m)).slice(0,4))}
   try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
-   const d=await r.json(); if(!r.ok){if(r.status===404)continue;throw new Error(d.error?.message||('Error '+r.status))}
+   const d=await r.json(); if(!r.ok){if(r.status===404||r.status===400&&/not (found|supported)/i.test(d.error?.message||'')){if(i===models.length-1&&!models._d){models._d=1;models.push(...(await discover()).filter(m=>!tried.has(m)).slice(0,4))}continue}throw new Error(d.error?.message||('Error '+r.status))}
+   store.set('gmodel',model);
    const c=d.candidates?.[0]; const text=(c?.content?.parts||[]).map(p=>p.text||'').join('').trim();
    const srcs=(c?.groundingMetadata?.groundingChunks||[]).map(g=>g.web).filter(Boolean).map(w=>({t:w.title||w.uri,u:w.uri}));
-   return {text,srcs}}catch(e){if(model==='gemini-2.5-flash')throw e}}
+   return {text,srcs}}catch(e){if(i>=models.length-1)throw e}}
  throw new Error('No model available')}
 /* ---------- Quick answers (no key needed) ---------- */
 const QW=/^(what|who|whom|where|when|why|how|which)('s| is| are| was| were| do| does| did| can| to)?\s+(is |are |was |a |an |the )?/i;
@@ -1398,7 +1406,11 @@ const shortV=v=>v.replace(/ views?$/,'').replace(/^([\d,]+)$/,m=>fmtN(+m.replace
 const ytMap=v=>({id:v.id,title:v.title,th:`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,u:`https://www.youtube.com/watch?v=${v.id}`,yt:true,dur:durS(v.dur),by:v.ch,meta:[v.views?shortV(v.views):'',v.ago].filter(Boolean).join(' · '),short:!!v.short||durS(v.dur)>0&&durS(v.dur)<=60,chId:v.chId});
 async function ytSrv(q,sort,cont){const u=SRV();if(!u)return null;const k='yt|'+q+'|'+sort+'|'+(cont||'');if(SCACHE[k])return SCACHE[k];
  try{const d=await jget(`${u}/?type=yt&q=${encodeURIComponent(q)}&sort=${sort||''}${cont?'&cont='+encodeURIComponent(cont):''}${LANGP}`,12000);if(!d.ok)return null;
-  return SCACHE[k]={list:(d.results||[]).map(ytMap).filter(v=>safeR({title:v.title,u:v.u})),next:d.next||null}}catch{return null}}
+  return SCACHE[k]={list:(d.results||[]).filter(i=>i.id&&!i.channel).map(ytMap).filter(v=>safeR({title:v.title,u:v.u})),next:d.next||null}}catch{return null}}
+async function ytChannels(q){const u=SRV();if(!u)return [];try{const d=await jget(`${u}/?type=yt&q=${encodeURIComponent(q)}&sort=channels${LANGP}`,12000);return (d.results||[]).filter(c=>c.channel&&c.chId)}catch{return []}}
+const nrm=x=>(x||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+async function chanMatch(qs){const base=qs.replace(/\b(youtube|yt|channel|youtuber|chaîne|chaine)\b/ig,' ').replace(/\s+/g,' ').trim();const t=nrm(base);if(t.length<3)return null;
+ const cs=await ytChannels(base);return cs.find(c=>{const h=nrm(c.handle),n=nrm(c.title);return h===t||n===t||h.startsWith(t)&&t.length>=5||t.startsWith(n)&&n.length>=5})||null}
 async function srvVideos(q){const y=await ytSrv(q,'');if(y&&y.list.length)return y.list;
  // older server: Bing videos, YouTube only
  const [a,b]=await Promise.all([srvGet('videos',q),srvGet('videos',q+' youtube')]);const seen=new Set();
@@ -1420,7 +1432,7 @@ const aboutKW=(x,kw)=>{const b=((x.t||x.title||'')+' '+(x.d||'')+' '+(x.u||'')).
 async function bingWeb(q){if(SRV()){const get=async qq=>(await srvGet('web',qq)).map(x=>({t:x.t,u:x.u,d:x.d,src:host(x.u)}));let r=await get(q);
   const kw=keyWords(q);if(kw.length&&(isQuestion(q)||kw.length>=2)){const main=[...kw].sort((a,b)=>b.length-a.length)[0];const good=x=>aboutKW(x,[main])>0;
    if(r.filter(good).length<r.length*0.6){const rq=[main,...kw.filter(w=>w!==main)].join(' ');const r2=await get(rq);const seen=new Set();
-    const all=[...r2,...r].filter(x=>!seen.has(x.u)&&seen.add(x.u));const rel=all.filter(good).sort((a,b)=>aboutKW(b,kw)-aboutKW(a,kw));r=rel.length>=3?rel:[...rel,...all.filter(x=>!good(x))].slice(0,15)}}
+    const all=[...r2,...r].filter(x=>!seen.has(x.u)&&seen.add(x.u));const rel=all.filter(good).sort((a,b)=>aboutKW(b,kw)-aboutKW(a,kw));r=rel.length>=3?rel:rel.length||!isQuestion(q)&&kw.length>=2?rel:[...rel,...all.filter(x=>!good(x))].slice(0,15)}}
   if(r.length){const bad=r.filter(x=>!safeR(x)).length;return bad>r.length*0.25?[]:r.filter(safeR)}}const u=f=>`https://www.bing.com/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict&setlang=en${f?'&first='+f:''}`;
  const it=(await Promise.all(store.get('r2jkey','')?[feedItems(u(0)),feedItems(u(11)),feedItems(u(21))]:[feedItems(u(0))])).flat();
  const l=it.filter(x=>x.link&&!/bing\.com/.test(x.link)).map(x=>({t:x.title,u:x.link,d:(x.description||'').replace(/<[^>]+>/g,''),src:host(x.link)}));
@@ -1667,6 +1679,14 @@ document.addEventListener('click',e=>{const cq=e.target.closest('#sres [data-q]'
   L.onclick=ev=>{if(ev.target.closest('[data-v]')){L.remove();open(i.u)}else if(ev.target.closest('[data-x]')||ev.target===L)L.remove()};document.body.appendChild(L);return}
  const g=e.target.closest('[data-go]');if(g)open(g.dataset.go)});
 async function allExtras(qs,my,W,kpP){const ok=()=>my===searchSeq;
+ // YouTube channel (like Google: the channel first, then its videos)
+ (async()=>{const c=await chanMatch(qs);if(!ok()||!c)return;const url='https://www.youtube.com/channel/'+c.chId;
+  $('xChan').innerHTML=`<button class="res glass" data-go="${esc(url)}"><small><img src="${esc(c.th)}" alt="" style="width:22px;height:22px;border-radius:50%;object-fit:cover">YouTube · ${esc(c.title)}</small><b>${esc(c.title)}</b><small>${esc([c.handle,c.subs].filter(Boolean).join(' · '))}${c.desc?' — '+esc(c.desc):''}</small></button>`;
+  const tab=t=>jget(`${SRV()}/?type=ytch&id=${c.chId}&tab=${t}${LANGP}`,12000).then(d=>(d.results||[]).filter(i=>i.id).map(i=>({...ytMap(i),by:c.title}))).catch(()=>[]);
+  let [vs,sh]=await Promise.all([tab('videos'),tab('shorts')]);
+  if(!vs.length&&!sh.length){const y=await ytSrv(c.handle||c.title,'');if(y)vs=y.list.filter(v=>v.chId===c.chId)}
+  if(!ok())return;const row=(l,a)=>a.length?`<div class="lbl">${l}</div><div class="hrow">${a.slice(0,12).map(vidCard).join('')}</div>`:'';
+  $('xChan').insertAdjacentHTML('beforeend',row('Shorts from '+esc(c.title),sh)+row('Videos from '+esc(c.title),vs))})();
  // knowledge panel + image strip
  const imP=moreImgs(qs).catch(()=>[]);
  kpP.then(async kp=>{if(!ok())return;SCTX[qs].kp=kp;const ims=await imP;if(!ok())return;
@@ -1708,7 +1728,7 @@ async function runSearch(qs,force){
  const key=getKey();
  R.innerHTML=`<div class="stabs" id="stabs">${STABS.map(([k,l],i)=>`<button data-st="${k}" class="${i?'':'on'}">${l}</button>`).join('')}</div>
   <div id="tOther" hidden></div><div id="tAll">${fixedFrom?`<div class="fixd">Showing results for <b>${esc(qs)}</b><button id="fixNo" data-q="${esc(fixedFrom)}">Search instead for ${esc(fixedFrom)}</button></div>`:''}
-  <div id="kpBox"></div>
+  <div id="xChan"></div><div id="kpBox"></div>
   <div class="ov glass" id="ovBox"><div class="ovh"><div class="sp" id="ovSp"></div>${key||laiOn()?'AI Overview':'Quick answer'}</div><div class="ovt" id="ovT"><div class="sk" style="width:95%"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div><div class="srcs" id="ovS"></div></div>
   <div class="lbl">Websites</div><div id="resList"><div class="res glass"><div class="sk" style="width:60%"></div><div class="sk"></div></div><div class="res glass"><div class="sk" style="width:50%"></div><div class="sk"></div></div></div>
   <div id="xStories"></div><div id="xVideos"></div><div id="xImages"></div><div id="resMore"></div><div id="xPAS"></div><div id="xForums"></div></div>`;

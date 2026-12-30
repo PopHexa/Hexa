@@ -59,7 +59,7 @@ async function pins(q, bookmark) {
 }
 
 // YouTube search (sort: relevance | popular | recent), endless with continuation tokens
-const YTSORT = { popular: 'CAM%3D', recent: 'CAI%3D' };
+const YTSORT = { popular: 'CAM%3D', recent: 'CAI%3D', channels: 'EgIQAg%3D%3D' };
 async function yt(q, sort, cont) {
   // YouTube sometimes refuses cloud servers, so try several ways in turn
   const hl = LANG.slice(0, 2), gl = LANG.slice(3) || 'US';
@@ -88,6 +88,22 @@ async function yt(q, sort, cont) {
     } catch (e) { why += 'page ' + e.message; }
   }
   if (!d) throw new Error('youtube blocked: ' + why);
+  return parseYT(d);
+}
+
+// a channel's own videos or shorts (tab: videos | shorts)
+const YTTAB = { videos: 'EgZ2aWRlb3PyBgQKAjoA', shorts: 'EgZzaG9ydHPyBgUKA5oBAA==' };
+async function ytChannel(id, tab) {
+  if (!/^UC[\w-]{22}$/.test(id)) throw new Error('bad channel');
+  const hl = LANG.slice(0, 2), gl = LANG.slice(3) || 'US', ver = '2.20241201.00.00';
+  const r = await fetch('https://www.youtube.com/youtubei/v1/browse?prettyPrint=false', { method: 'POST',
+    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: ver, hl, gl } }, browseId: id, params: YTTAB[tab] || YTTAB.videos }),
+    headers: { 'content-type': 'application/json', 'user-agent': DESK, origin: 'https://www.youtube.com', referer: 'https://www.youtube.com/', 'x-youtube-client-name': '1', 'x-youtube-client-version': ver, cookie: 'CONSENT=YES+1; SOCS=CAI' } });
+  if (!r.ok) throw new Error('youtube ' + r.status);
+  const o = parseYT(await r.json()); o.results = o.results.filter(v => !v.channel).map(v => ({ ...v, chId: v.chId || id })); return o;
+}
+
+function parseYT(d) {
   const out = []; let next = null;
   const txt = o => o ? (o.simpleText || (o.runs || []).map(x => x.text).join('')) : '';
   const walk = o => {
@@ -102,6 +118,20 @@ async function yt(q, sort, cont) {
       const v = o.shortsLockupViewModel; const id = v.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId;
       const om = v.overlayMetadata || {}; const acc = v.accessibilityText || '';
       if (id) out.push({ id, title: om.primaryText?.content || acc.replace(/, [\d.,]+[KMB]?\s*(million|billion|thousand)?\s*views.*$/i, ''), views: om.secondaryText?.content || '', ago: '', dur: '', ch: '', chId: '', short: true });
+      return;
+    }
+    if (o.channelRenderer) {
+      const c = o.channelRenderer; const th = (c.thumbnail?.thumbnails || []).slice(-1)[0]?.url || '';
+      const handle = txt(c.subscriberCountText).startsWith('@') ? txt(c.subscriberCountText) : (c.canonicalBaseUrl || '').replace(/^\//, '');
+      const subs = txt(c.subscriberCountText).startsWith('@') ? txt(c.videoCountText) : txt(c.subscriberCountText);
+      out.push({ channel: true, chId: c.channelId, title: txt(c.title), handle, subs, desc: txt(c.descriptionSnippet), th: th.startsWith('//') ? 'https:' + th : th });
+      return;
+    }
+    if (o.lockupViewModel && o.lockupViewModel.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO') {
+      const l = o.lockupViewModel, m = l.metadata?.lockupMetadataViewModel || {};
+      const parts = (m.metadata?.contentMetadataViewModel?.metadataRows || []).flatMap(r => (r.metadataParts || []).map(p => p.text?.content || ''));
+      const badge = JSON.stringify(l.contentImage || {}).match(/"thumbnailBadgeViewModel":\{"text":"([\d:]+)"/);
+      out.push({ id: l.contentId, title: m.title?.content || '', views: parts.find(x => /view|watching/i.test(x)) || '', ago: parts.find(x => /ago|Streamed/i.test(x)) || '', dur: badge ? badge[1] : '', ch: '', chId: '' });
       return;
     }
     if (o.reelItemRenderer) { const v = o.reelItemRenderer; out.push({ id: v.videoId, title: txt(v.headline), views: txt(v.viewCountText), ago: '', dur: '', ch: '', chId: '', short: true }); return; }
@@ -152,7 +182,8 @@ export default {
     LANG = lg ? lg[1] + '-' + (lg[2] || (lg[1] === 'en' ? 'US' : lg[1])).toUpperCase() : 'en-US';
     const first = Math.max(0, Math.min(1000, +u.searchParams.get('first') || 0));
     try {
-      if (type === 'ping') return new Response(JSON.stringify({ ok: true, orbit: 1 }), { headers: cors });
+      if (type === 'ping') return new Response(JSON.stringify({ ok: true, orbit: 1, v: 2 }), { headers: cors });
+      if (type === 'ytch') { const r = await ytChannel(u.searchParams.get('id') || '', u.searchParams.get('tab') || 'videos'); return new Response(JSON.stringify({ ok: true, results: r.results, next: r.next }), { headers: cors }); }
       if (!q && !u.searchParams.get('cont')) return new Response(JSON.stringify({ error: 'missing q' }), { status: 400, headers: cors });
       let data;
       if (type === 'yt') { const r = await yt(q, u.searchParams.get('sort') || '', u.searchParams.get('cont') || ''); return new Response(JSON.stringify({ ok: true, results: r.results, next: r.next }), { headers: cors }); }
