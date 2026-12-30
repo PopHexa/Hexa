@@ -1502,7 +1502,7 @@ function entity(q){if(ENT[q])return ENT[q];
  // youtube channels: from wikidata + any channel link in web results
  const chans=new Set(kp?.yt||[]);web.forEach(r=>{const m=r.u.match(/youtube\.com\/channel\/(UC[\w-]{22})/);if(m)chans.add(m[1])});
  let out={W,web,kp,fd,chans:[...chans]};
- if(!kp&&!fd&&words(cq).length>1){const ws=cq.split(/\s+/);for(let n=ws.length-1;n>=1;n--){const bq=ws.slice(0,n).join(' ');if(!/[a-z]{3}/i.test(bq))continue;const B=await entity(bq);const nm=(B.fd?.title||B.kp?.title||'').toLowerCase();if((B.kp||B.fd)&&nm.replace(/\s*\(.*\)$/,'')===bq.toLowerCase()){out={...B,web:web.length?web:B.web,baseQ:bq,mod:ws.slice(n).join(' ')};break}}}if(web.length||kp)try{localStorage.setItem('ent2:'+q.toLowerCase(),JSON.stringify({at:Date.now(),e:out}))}catch{}
+ if(!kp&&!fd&&!isQuestion(q)&&words(cq).length>1&&words(cq).length<=4){const ws=cq.split(/\s+/);for(let n=ws.length-1;n>=1;n--){const bq=ws.slice(0,n).join(' ');if(!/[a-z]{3}/i.test(bq))continue;const B=await entity(bq);const nm=(B.fd?.title||B.kp?.title||'').toLowerCase();if((B.kp||B.fd)&&nm.replace(/\s*\(.*\)$/,'')===bq.toLowerCase()){out={...B,web:web.length?web:B.web,baseQ:bq,mod:ws.slice(n).join(' ')};break}}}if(web.length||kp)try{localStorage.setItem('ent2:'+q.toLowerCase(),JSON.stringify({at:Date.now(),e:out}))}catch{}
  return out})()}
 async function entVideos(q){const E=await entity(q);const out=[],seen=new Set();const push=v=>{if(v&&v.id&&!seen.has(v.id)){seen.add(v.id);out.push(v)}};
  const ch=(await Promise.all(E.chans.slice(0,3).map(c=>ytChannelAll(c).catch(()=>[])))).flat();
@@ -1682,7 +1682,9 @@ async function allExtras(qs,my,W,kpP){const ok=()=>my===searchSeq;
  (async()=>{const E=await entity(qs);let ps=(await wikiPages(qs,16)).filter(p=>p.thumbnail?.url&&p.title.toLowerCase()!==cleanQ(qs).toLowerCase()&&(E.kp&&!E.kp.wsrc)).slice(1,13);if(!ok()||ps.length<3)return;
   $('xPAS').innerHTML=`<div class="lbl">People also search for</div><div class="hrow">${ps.map(p=>`<button class="pas" data-q="${esc(p.title)}"><img src="${esc(wmBig(p.thumbnail.url,250))}" alt="" loading="lazy" onerror="imgFix(this)"><b>${esc(p.title)}</b></button>`).join('')}</div>`})();
  // what people are saying
- (async()=>{let h='';const fq=isQuestion(qs)?keyWords(qs).join(' '):qs;try{h=await STAB.forums(fq)}catch{}if(!ok()||!h||!/frm/.test(h))return;const t=document.createElement('div');t.innerHTML=h;const rows=[...t.querySelectorAll('.frm')].slice(0,4);
+ (async()=>{let h='';const fq=isQuestion(qs)?keyWords(qs).join(' '):qs;try{h=await STAB.forums(fq)}catch{}if(!ok())return;
+  if(!/frm/.test(h||'')){if(!isQuestion(qs))return;const rl=$('resList');if(rl)rl.after($('xForums'));const rq=encodeURIComponent(fq);
+   $('xForums').innerHTML=`<div class="lbl">Discussions and forums</div><button class="res glass frm" data-go="https://www.reddit.com/search/?q=${rq}"><small><img src="${esc(fav('https://www.reddit.com'))}" alt="">Reddit</small><b>See Reddit threads about “${esc(fq)}”</b></button><button class="res glass frm" data-go="https://www.quora.com/search?q=${rq}"><small><img src="${esc(fav('https://www.quora.com'))}" alt="">Quora</small><b>See Quora answers about “${esc(fq)}”</b></button>`;return}const t=document.createElement('div');t.innerHTML=h;const rows=[...t.querySelectorAll('.frm')].slice(0,4);
   if(isQuestion(qs)){const rl=$('resList');if(rl)rl.after($('xForums'))}
   $('xForums').innerHTML=`<div class="lbl">${isQuestion(qs)?'Discussions and forums':'What people are saying'}</div>`+rows.map(r=>r.outerHTML).join('')+`<button class="seeall" data-tab="forums">More discussions →</button>`})()}
 // ---- typo fixing ("did you mean"), using Google's suggestions (JSONP: works on the phone without a server)
