@@ -59,32 +59,8 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 /* ===== home ===== */
 #home{position:absolute;inset:0;z-index:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 26px) 20px calc(env(safe-area-inset-bottom) + 110px);-webkit-overflow-scrolling:touch;
  -webkit-mask-image:linear-gradient(#000 calc(100% - 120px),transparent calc(100% - 40px));mask-image:linear-gradient(#000 calc(100% - 120px),transparent calc(100% - 40px))}
-/* home: clean layout */
-.hTop{display:flex;align-items:center;gap:10px;margin-top:6px}
-.hLogo{width:34px;height:34px;border-radius:10px;box-shadow:0 0 0 .5px rgba(255,255,255,.25)}
-#clock{font-size:15px;font-weight:700;color:var(--sub);letter-spacing:.2px}
-#greet{font-size:34px;font-weight:800;letter-spacing:-.8px;line-height:1.1;margin:26px 2px 4px;text-shadow:0 2px 18px rgba(0,0,0,.35)}
-#hDate{font-size:15px;font-weight:600;color:var(--sub);margin:0 2px 20px}
-#hSearch{width:100%;height:54px;border-radius:999px;display:flex;align-items:center;gap:12px;padding:0 20px;font-size:16px;font-weight:600;color:var(--sub);text-align:left}
-#hSearch svg{width:20px;height:20px;flex:none}
-.hLink{font-size:14px;font-weight:700;color:var(--accent);padding:4px 2px}
-.hGlow{position:absolute;left:-20px;right:-20px;top:0;height:460px;z-index:-1;pointer-events:none;background:radial-gradient(60% 55% at 15% 12%,rgba(122,167,255,.22),transparent 70%),radial-gradient(55% 50% at 90% 22%,rgba(199,125,255,.18),transparent 70%)}
-body:has(#wall:not(.black)) .hGlow{display:none}
-#hSearch{box-shadow:0 0 0 .5px rgba(255,255,255,.22),0 10px 30px rgba(0,0,0,.35),0 0 0 4px rgba(122,167,255,.05)}
-#hChips{display:flex;gap:8px;overflow-x:auto;margin:12px -20px 0;padding:0 20px 2px;scrollbar-width:none}
-#hChips::-webkit-scrollbar{display:none}
-#hChips button{flex:none;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);font-size:13.5px;font-weight:600;color:rgba(255,255,255,.88);max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#hChips svg{width:14px;height:14px;flex:none;opacity:.6}
-.hCard{padding:4px 0 0;background:none!important;box-shadow:none!important}
-.hCard::before,.hCard::after,#home .fav .ic::before,#home .fav .ic::after{display:none!important}
-#home .fav .ic{background:rgba(255,255,255,.09)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.sw{width:51px;height:31px;border-radius:16px;background:rgba(255,255,255,.18);position:relative;flex:none;transition:background .25s}
-.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .3s var(--spring)}
-.sw.on{background:#34c759}.sw.on::after{transform:translateX(20px)}
-#home h2{margin:28px 6px 12px;font-size:20px;font-weight:800;color:#fff;letter-spacing:-.3px}
-#home .fav .ic{width:58px;height:58px;border-radius:17px}
-#home .fav .ic img{width:34px;height:34px}
-#home .fav span{font-size:11.5px;color:rgba(255,255,255,.85)}
+#clock{font-size:68px;font-weight:700;letter-spacing:-2.5px;line-height:1;margin-top:14px;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+#greet{color:rgba(255,255,255,.8);font-size:17px;margin:8px 0 22px;font-weight:600;text-shadow:0 1px 10px rgba(0,0,0,.4)}
 h2{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:26px 4px 12px;display:flex;justify-content:space-between;align-items:center;text-shadow:0 1px 8px rgba(0,0,0,.4)}
 .chip{font-size:13px;font-weight:700;padding:6px 13px;border-radius:999px}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 10px}
@@ -319,40 +295,6 @@ body.topEdit #bar,body.topEdit #sugg{opacity:0;pointer-events:none}
 .sheet.on{opacity:1;pointer-events:auto}
 .panel{border-radius:38px;padding:10px 16px 18px;max-height:86vh;overflow:auto;transform:translateY(110%) scale(.9);transition:transform .6s var(--spring)}
 .sheet.on .panel{transform:none}
-.sheet.page{padding:0;background:none;justify-content:stretch;transition:opacity .01s .4s}
-.sheet.page.on{transition:none}
-.sheet.page .panel{border-radius:0;max-height:none;height:100%;background:#0a0a0b;padding:calc(env(safe-area-inset-top) + 6px) 18px calc(env(safe-area-inset-bottom) + 40px);transform:translateX(100%);transition:transform .42s var(--soft);box-shadow:none}
-.sheet.page .panel::before,.sheet.page .panel::after{display:none}
-.sheet.page.on .panel{transform:none}
-.sheet.page .grab{display:none}
-.pgh{position:sticky;top:calc(-1 * (env(safe-area-inset-top) + 6px));z-index:3;margin:0 -18px 6px;padding:calc(env(safe-area-inset-top) + 6px) 12px 6px;background:rgba(10,10,11,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;align-items:center;min-height:44px}
-.pgb{display:flex;align-items:center;gap:2px;font-size:17px;font-weight:600;color:var(--accent);padding:8px 6px}
-.pgb svg{width:22px;height:22px;stroke:var(--accent)}
-.pgT{font-size:34px;font-weight:800;letter-spacing:-.8px;margin:6px 2px 18px}
-.sheet.page .ph{display:none}
-.mHero{display:flex;align-items:center;gap:14px;margin:8px 4px 22px}
-.mHero img{width:58px;height:58px;border-radius:16px;box-shadow:0 0 0 .5px rgba(255,255,255,.25),0 8px 30px rgba(122,167,255,.25)}
-.mHero b{display:block;font-size:30px;font-weight:800;letter-spacing:-.6px}.mHero small{color:var(--sub);font-size:14px;font-weight:600}
-.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:26px}
-.ct{border-radius:26px;background:rgba(255,255,255,.075);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1);padding:16px;min-height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;transition:background .25s,color .25s,transform .45s var(--spring)}
-.ct.wide{grid-column:span 2;min-height:96px;background:linear-gradient(135deg,rgba(122,167,255,.22),rgba(199,125,255,.22));box-shadow:inset 0 0 0 .5px rgba(199,125,255,.35)}
-.cti{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
-.cti svg{width:21px;height:21px;stroke:#fff}
-.ctl{font-size:16px;font-weight:700;margin-top:14px}
-.cts{font-size:13px;font-weight:600;color:var(--sub);margin-top:2px}
-.ct.tog.on{background:#fff;color:#000}.ct.tog.on .cts{color:rgba(0,0,0,.55)}
-#mClear .ctl{color:#ff6b6f}
-.mSec{font-size:20px;font-weight:800;margin:0 4px 12px;letter-spacing:-.3px}
-.sgrp{border-radius:20px;background:rgba(255,255,255,.07);overflow:hidden;margin-bottom:22px}
-.sgl{font-size:13px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.4px;margin:0 16px 8px}
-.srow{display:flex;align-items:center;gap:13px;width:100%;padding:12px 16px;text-align:left;font-size:16px;font-weight:600;position:relative}
-.srow+.srow::before{content:"";position:absolute;top:0;left:59px;right:0;border-top:.5px solid rgba(255,255,255,.12)}
-.srow .si{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none}
-.srow .si svg{width:18px;height:18px;stroke:#fff}
-.srow .sl2{flex:1}
-.srow .sv{color:var(--sub);font-weight:500;font-size:15px}
-.srow .chev{width:16px;height:16px;stroke:rgba(255,255,255,.35);flex:none}
-.srow.red{color:#ff5a5f}
 .grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.4);margin:0 auto 14px}
 .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .ph h3{margin:0;font-size:20px}
@@ -394,19 +336,16 @@ body.topEdit #bar,body.topEdit #sugg{opacity:0;pointer-events:none}
 <body>
 <div id="wall" class="black"></div>
 
-<main id="home"><div class="hGlow"></div>
+<main id="home">
   <div id="incogBadge" class="badge glass" hidden><svg viewBox="0 0 24 24"><path d="M3 12h18M6 12l2-6h8l2 6"/><circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/></svg>Private browsing</div>
-  <div class="hTop"><img src="orbit-icon8-192.png" alt="" class="hLogo"><span id="clock">9:41</span></div>
+  <div id="clock">9:41</div>
   <div id="greet">Good evening</div>
-  <div id="hDate"></div>
-  <button id="hSearch" class="glass tap" type="button"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m19.5 19.5-3.9-3.9"/></svg><span>Search or enter website</span></button>
-  <div id="hChips"></div>
 
-  <h2>Favorites <button id="editFav" class="hLink">Edit</button></h2>
-  <div class="hCard glass"><div class="grid" id="favs"></div></div>
+  <h2>Favorites <button id="editFav" class="chip glass tap">Edit</button></h2>
+  <div class="grid" id="favs"></div>
 
-  <div id="recWrap"><h2>Recently visited <button id="clearHist" class="hLink">Clear</button></h2>
-  <div class="card glass" id="recent"></div></div>
+  <h2>Recently visited <button id="clearHist" class="chip glass tap">Clear</button></h2>
+  <div class="card glass" id="recent"></div>
 </main>
 
 <div id="view">
@@ -461,39 +400,36 @@ body.topEdit #bar,body.topEdit #sugg{opacity:0;pointer-events:none}
 </div></div>
 
 <!-- bookmarks -->
-<div class="sheet page" id="sBook"><div class="panel">
-  <div class="pgh"><button class="pgb" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back</button></div>
-  <div class="pgT" id="sBookT">Bookmarks</div>
+<div class="sheet" id="sBook"><div class="panel glass">
+  <div class="grab"></div>
   <div class="seg glass" id="bookSeg"><div class="sl"></div><button data-v="bm" class="on">Bookmarks</button><button data-v="hist">History</button></div>
   <div class="card glass" id="bookList"></div>
 </div></div>
 
 <!-- menu -->
-<div class="sheet page" id="sMenu"><div class="panel">
-  <div class="pgh"><button class="pgb" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Home</button></div>
-  <div class="mHero"><img src="orbit-icon8-192.png" alt=""><div><b>Orbit</b><small>Version 81</small></div></div>
-  <div class="cgrid">
-    <button class="ct tap wide" id="mAI"><span class="cti" style="background:linear-gradient(135deg,#7aa7ff,#c77dff)"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span class="ctl">AI &amp; search</span><span class="cts">Gemini, server, search boost</span></button>
-    <button class="ct tap " id="mBook"><span class="cti" style="background:#3b82f6"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span><span class="ctl">Bookmarks</span></button>
-    <button class="ct tap " id="mHist"><span class="cti" style="background:#8b5cf6"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="ctl">History</span></button>
-    <button class="ct tap tog" id="mPriv"><span class="cti" style="background:#475569"><svg viewBox="0 0 24 24"><path d="M3 12h18M6 12l2-6h8l2 6"/><circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span class="ctl">Private</span><span class="cts" id="mPrivT">Off</span></button>
-    <button class="ct tap tog" id="mIcons"><span class="cti" style="background:#f59e0b"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span><span class="ctl">Color icons</span><span class="cts" id="mIconsT">On</span></button>
-    <button class="ct tap " id="mAdd"><span class="cti" style="background:#22c55e"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="ctl">Add site</span></button>
-    <button class="ct tap " id="mClear"><span class="cti" style="background:#ef4444"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span><span class="ctl">Clear data</span></button>
+<div class="sheet" id="sMenu"><div class="panel glass">
+  <div class="grab"></div>
+  <div class="menu">
+    <button class="mi glass tap" id="mBook"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Bookmarks</button>
+    <button class="mi glass tap" id="mHist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+    <button class="mi glass tap" id="mIcons"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span id="mIconsT">Clear icons</span></button>
+    <button class="mi glass tap" id="mAI"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>AI &amp; search</button>
+    <button class="mi glass tap" id="mPriv"><svg viewBox="0 0 24 24"><path d="M3 12h18M6 12l2-6h8l2 6"/><circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/></svg><span id="mPrivT">Private</span></button>
+    <button class="mi glass tap" id="mAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add site</button>
+    <button class="mi glass tap" id="mClear"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Clear data</button>
   </div>
-  <div class="mSec">Wallpaper</div>
-  <div class="walls" style="margin-bottom:8px">
+  <h2>Wallpaper</h2>
+  <div class="walls">
     <button class="wp glass tap" id="wpBlack"><span class="lb glass">Black</span></button>
     <button class="wp glass tap" id="wpPhoto"><span class="lb glass" id="wpPhotoLb">Choose photo</span></button>
   </div>
-  <p class="hint" style="margin:0 4px 10px">Pick your iPhone wallpaper from Photos so Orbit matches your home screen.</p>
+  <p class="hint">Tap “Choose photo” and pick your iPhone wallpaper from Photos so Orbit matches your home screen.</p>
   <input type="file" id="wpFile" accept="image/*" hidden>
 </div></div>
 
 <!-- add favorite -->
-<div class="sheet page" id="sAdd"><div class="panel">
-  <div class="pgh"><button class="pgb" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back</button></div>
-  <div class="pgT" id="sAddT">Add to favorites</div>
+<div class="sheet" id="sAdd"><div class="panel glass">
+  <div class="grab"></div>
   <div class="ph"><h3>Add to favorites</h3></div>
   <form id="addForm">
     <label class="field">Name<input id="fName" placeholder="YouTube" autocomplete="off"></label>
@@ -503,11 +439,17 @@ body.topEdit #bar,body.topEdit #sugg{opacity:0;pointer-events:none}
 </div></div>
 
 <!-- AI key -->
-<div class="sheet page" id="sAI"><div class="panel">
-  <div class="pgh"><button class="pgb" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back</button></div>
-  <div class="pgT" id="sAIT">AI &amp; search</div>
+<div class="sheet" id="sAI"><div class="panel glass">
+  <div class="grab"></div>
   <div class="ph"><h3>AI &amp; search</h3></div>
-  <p class="hint" style="margin:0 4px 6px"><b style="font-size:16px;color:#fff">Gemini AI answers</b><br>Orbit uses Google’s Gemini for AI answers, with live web sources. It’s free, you just need your own key:</p>
+  <div class="card glass" style="padding:16px 16px 14px;margin-bottom:18px">
+    <b style="font-size:16px">On-device AI</b> <span class="hint" style="margin:0">· free, no account</span>
+    <p class="hint" style="margin:6px 0 12px">Downloads a small AI (about 700 MB, use Wi-Fi) that runs right on your iPhone. Answers any question, even offline. First answer after opening Orbit takes a few seconds to wake it up.</p>
+    <div id="laiBar" style="height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:8px" hidden><div id="laiFill" style="height:100%;width:0;background:linear-gradient(90deg,#7aa7ff,#c77dff);transition:width .3s"></div></div>
+    <p class="hint" id="laiMsg" style="margin:0 0 10px" hidden></p>
+    <button class="btn glass tap" id="laiBtn" type="button">Download on-device AI</button>
+  </div>
+  <p class="hint" style="margin:0 4px 6px"><b>Or</b> use Google’s Gemini (needs an 18+ Google account). Orbit uses Google’s Gemini for AI answers, with live web sources. It’s free, you just need your own key:</p>
   <ol class="hint" style="margin:0 4px 14px;padding-left:18px;line-height:1.7">
     <li>Open <b>aistudio.google.com/apikey</b> and sign in with Google</li>
     <li>Tap <b>Create API key</b> and copy it</li>
@@ -515,7 +457,7 @@ body.topEdit #bar,body.topEdit #sugg{opacity:0;pointer-events:none}
   </ol>
   <form id="aiForm"><label class="field">Gemini API key<input id="aiKey" type="password" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   <button class="btn glass tap" type="submit">Save</button></form>
-  <p class="hint">The key is kept only on this phone.</p>
+  <p class="hint">The key is kept only on this phone. · Orbit version 82</p>
   <div class="card glass" id="srvCard" style="padding:16px 16px 14px;margin:18px 0 6px">
     <b style="font-size:16px">Orbit server</b> <span class="hint" style="margin:0">· Google-level images, videos & websites</span>
     <p class="hint" style="margin:6px 0 10px" id="srvState">Your own free mini-server on Cloudflare. About 5 minutes, all from Safari:</p>
@@ -533,13 +475,6 @@ body.topEdit #bar,body.topEdit #sugg{opacity:0;pointer-events:none}
     <p class="hint" style="margin:6px 0 10px">Orbit gets web results from Bing through a free service called rss2json. Without a key it only allows a few new searches a day. A free key (just an email) gives 10,000 a day and 3 pages of results per search.</p>
     <ol class="hint" style="margin:0 0 10px;padding-left:18px;line-height:1.7"><li>Open <b>rss2json.com/register</b> and sign up</li><li>Copy your <b>API key</b> from your account page</li><li>Paste it below</li></ol>
     <form id="boostForm"><label class="field">rss2json API key<input id="boostKey" type="password" placeholder="paste key" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="btn glass tap" type="submit">Save</button></form>
-  </div>
-  <div class="card glass" style="padding:16px 16px 14px;margin:18px 0 6px">
-    <b style="font-size:16px">On-device AI</b> <span class="hint" style="margin:0">· free, no account</span>
-    <p class="hint" style="margin:6px 0 12px">Downloads a small AI (about 700 MB, use Wi-Fi) that runs right on your iPhone. Answers any question, even offline. First answer after opening Orbit takes a few seconds to wake it up.</p>
-    <div id="laiBar" style="height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:8px" hidden><div id="laiFill" style="height:100%;width:0;background:linear-gradient(90deg,#7aa7ff,#c77dff);transition:width .3s"></div></div>
-    <p class="hint" id="laiMsg" style="margin:0 0 10px" hidden></p>
-    <button class="btn glass tap" id="laiBtn" type="button">Download on-device AI</button>
   </div>
 </div></div>
 
@@ -675,8 +610,7 @@ $('vExt').onclick=()=>{if(!viewURL)return;if(viewURL.startsWith('orbit:'))openEx
 function renderClock(){
  const d=new Date(), h=d.getHours(), m=d.getMinutes();
  $('clock').textContent=`${h%12||12}:${String(m).padStart(2,'0')}`;
- $('greet').textContent=h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
- $('hDate').textContent=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+ $('greet').textContent=(h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening')+' · '+d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
 }
 const rowHTML=(it,i,kind)=>`<button class="row" data-k="${kind}" data-i="${i}"><div class="dot glass">${iconHTML(it.u,it.t)}</div><div class="t"><b>${esc(it.t)}</b><small>${esc(host(it.u))}</small></div></button>`;
 function applyWall(){
@@ -693,9 +627,6 @@ function render(){
   +`<button class="fav" id="favAdd"><div class="ic glass"><svg viewBox="0 0 24 24" style="width:28px;height:28px"><path d="M12 5v14M5 12h14"/></svg></div><span>Add</span></button>`;
  const rec=S.priv?[]:S.hist.slice(0,6);
  $('recent').innerHTML=rec.length?rec.map((h,i)=>rowHTML(h,i,'hist')).join(''):`<div class="empty">${S.priv?'Private tabs don’t save history.':'Sites you open will show up here.'}</div>`;
- $('recWrap').hidden=!rec.length&&!S.priv;
- const qh=(typeof QH!=='undefined'&&!S.priv)?QH.slice(0,8):[];
- $('hChips').innerHTML=qh.map(x=>`<button class="tap" data-hq="${esc(x)}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${esc(x)}</button>`).join('');
  $('tcount').textContent=(S.priv?S.ptabs:S.tabs).length;
 }
 function slide(seg){const on=seg.querySelector('button.on'),sl=seg.querySelector('.sl');if(on&&sl){sl.style.width=on.offsetWidth+'px';sl.style.transform=`translateX(${on.offsetLeft-4}px)`}}
@@ -709,13 +640,12 @@ function renderTabs(){
 let bookView='bm';
 function renderBook(){
  document.querySelectorAll('#bookSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===bookView)); slide($('bookSeg'));
- $('sBookT').textContent=bookView==='bm'?'Bookmarks':'History';
  const list=S[bookView];
  $('bookList').innerHTML=list.length?list.map((h,i)=>rowHTML(h,i,bookView)).join(''):`<div class="empty">${bookView==='bm'?'Long-press any site and tap Bookmark.':'No history yet.'}</div>`;
 }
 function renderMenu(){
- $('mPrivT').textContent=S.priv?'On':'Off';$('mPriv').classList.toggle('on',!!S.priv);
- $('mIconsT').textContent=S.clear?'Off':'On';$('mIcons').classList.toggle('on',!S.clear);
+ $('mPrivT').textContent=S.priv?'Exit private':'Private';
+ $('mIconsT').textContent=S.clear?'Color icons':'Clear icons';
  $('wpBlack').classList.toggle('on',S.wall!=='photo');
  $('wpPhoto').classList.toggle('on',S.wall==='photo');
  $('wpPhoto').style.backgroundImage=S.photo?`url("${S.photo}")`:'';
@@ -723,17 +653,8 @@ function renderMenu(){
 }
 
 /* ---------- sheets ---------- */
-let ZP=20;
-function sheet(id,on=true){const el=$(id);if(on&&el.classList.contains('page'))el.style.zIndex=++ZP;el.classList.toggle('on',on); if(on) requestAnimationFrame(()=>document.querySelectorAll(`#${id} .seg`).forEach(slide))}
-document.querySelectorAll('.sheet.page').forEach(s=>{
- s.addEventListener('click',e=>{if(e.target.closest('[data-back]'))s.classList.remove('on')});
- // swipe right from the left edge to go back, like iOS
- const p=s.querySelector('.panel');let x0=null,y0=null,dx=0;
- p.addEventListener('touchstart',e=>{const t=e.touches[0];if(t.clientX<28){x0=t.clientX;y0=t.clientY;dx=0}},{passive:true});
- p.addEventListener('touchmove',e=>{if(x0===null)return;const t=e.touches[0];dx=t.clientX-x0;if(Math.abs(t.clientY-y0)>Math.abs(dx)&&dx<20){x0=null;p.style.transform='';return}if(dx>0){p.style.transition='none';p.style.transform=`translateX(${dx}px)`}},{passive:true});
- p.addEventListener('touchend',()=>{if(x0===null)return;p.style.transition='';p.style.transform='';if(dx>90)s.classList.remove('on');x0=null});
-});
-document.querySelectorAll('.sheet:not(.page)').forEach(s=>{
+function sheet(id,on=true){$(id).classList.toggle('on',on); if(on) requestAnimationFrame(()=>document.querySelectorAll(`#${id} .seg`).forEach(slide))}
+document.querySelectorAll('.sheet').forEach(s=>{
  s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('on')});
  let y0=null; const p=s.querySelector('.panel');
  p.addEventListener('touchstart',e=>{if(p.scrollTop<=0)y0=e.touches[0].clientY},{passive:true});
@@ -864,13 +785,11 @@ $('tabGrid').addEventListener('click',e=>{
 $('bookSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){bookView=b.dataset.v;renderBook()}});
 
 /* ---------- menu ---------- */
-$('mPriv').onclick=()=>{S.priv=!S.priv;render();renderMenu();toast(S.priv?'Private browsing on':'Private browsing off')};
-$('mBook').onclick=()=>{bookView='bm';renderBook();sheet('sBook')};
-$('mHist').onclick=()=>{bookView='hist';renderBook();sheet('sBook')};
+$('mPriv').onclick=()=>{S.priv=!S.priv;render();renderMenu();sheet('sMenu',false);toast(S.priv?'Private browsing on':'Private browsing off')};
+$('mBook').onclick=()=>{bookView='bm';sheet('sMenu',false);renderBook();sheet('sBook')};
+$('mHist').onclick=()=>{bookView='hist';sheet('sMenu',false);renderBook();sheet('sBook')};
 $('mIcons').onclick=()=>{S.clear=!S.clear;save();render();renderMenu()};
-$('mAdd').onclick=()=>{sheet('sAdd')};
-$('hSearch').onclick=()=>openSearch();
-$('hChips').addEventListener('click',e=>{const b=e.target.closest('[data-hq]');if(!b)return;const v=b.dataset.hq;addQH(v);render();open(toUrl(v))});
+$('mAdd').onclick=()=>{sheet('sMenu',false);sheet('sAdd')};
 $('mClear').onclick=()=>{S.hist=[];S.bm=[];S.tabs=[{id:1,u:null,t:'Start page'}];S.cur=1;save();render();toast('Browsing data cleared')};
 $('wpBlack').onclick=()=>{S.wall='black';save();render();renderMenu()};
 $('wpPhoto').onclick=()=>$('wpFile').click();
@@ -892,7 +811,7 @@ $('wpFile').addEventListener('change',e=>{
 
 /* ---------- Orbit Search ---------- */
 const getKey=()=>store.get('aikey','');
-$('mAI').onclick=()=>{$('aiKey').value=getKey();laiUI();sheet('sAI')};
+$('mAI').onclick=()=>{sheet('sMenu',false);$('aiKey').value=getKey();laiUI();sheet('sAI')};
 $('srvCopy').onclick=async()=>{try{const code=await (await fetch('worker.js',{cache:'no-store'})).text();await navigator.clipboard.writeText(code);toast('Server code copied ✓')}catch{toast('Could not copy. Open pophexa.github.io/Hexa/worker.js and copy it')}};
 $('srvForm').addEventListener('submit',async e=>{e.preventDefault();let u=$('srvUrl').value.trim().replace(/\/+$/,'');if(u&&!/^https?:\/\//.test(u))u='https://'+u;
  if(!u){store.set('srv','');toast('Orbit server off');return}
@@ -1893,7 +1812,7 @@ try{Object.keys(localStorage).filter(x=>x.startsWith('ent:')).forEach(x=>localSt
 renderClock();setInterval(renderClock,15000);render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // auto-update: when Orbit comes back on screen and a newer version is online, reload into it
-const APP_V='orbit-v81';
+const APP_V='orbit-v82';
 async function checkUpdate(){try{const t=await (await fetch('sw.js?t='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/orbit-v\d+/)||[])[0];
  if(v&&v!==APP_V&&!sessionStorage.getItem('upd:'+v)){sessionStorage.setItem('upd:'+v,'1');const r=await navigator.serviceWorker?.getRegistration();await r?.update().catch(()=>{});location.reload()}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});setTimeout(checkUpdate,3000);
